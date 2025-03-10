@@ -9,6 +9,6 @@ const router = Router();
 router.use("/customers", customerRoutes);
 router.use("/products", productsRoutes);
 router.use("/invoices", invoicesRoutes);
-router.use("/customers", sellersRoutes);
+router.use("/sellers", sellersRoutes);
 
 export default router;
