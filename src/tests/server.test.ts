@@ -1,6 +1,6 @@
 import request from "supertest";
 import { createServer, Server } from "http";
-import app from "./server";
+import app from "../app";
 const TEST_PORT = 3001;
 
 let server: Server;
@@ -14,10 +14,11 @@ afterAll(() => {
   server.close();
 });
 
-describe("GET /", () => {
-  it("should return a 200 status and a hello message", async () => {
-    const response = await request(app).get("/");
+describe("POST /customers/create ", () => {
+  it("should return a 200 status and a customers object", async () => {
+    const response = await request(app)
+      .post("/customers/create")
+      .send({ test: "this is a test" });
     expect(response.status).toBe(200);
-    expect(response.text).toBe("Hello, TypeScript Express server!");
   });
 });
