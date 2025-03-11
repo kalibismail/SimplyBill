@@ -9,9 +9,9 @@ import { validateToken } from "../controllers/usersController";
 const router = Router();
 
 router.use("/customers", validateToken, customerRoutes);
-router.use("/products", productsRoutes);
-router.use("/invoices", invoicesRoutes);
-router.use("/sellers", sellersRoutes);
+router.use("/products", validateToken, productsRoutes);
+router.use("/invoices", validateToken, invoicesRoutes);
+router.use("/sellers", validateToken, sellersRoutes);
 router.use("/users", usersRoutes);
 
 export default router;
