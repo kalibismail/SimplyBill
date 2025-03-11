@@ -4,6 +4,8 @@ import { Pool } from "pg";
 // Centralized pool configuration
 
 configDotenv();
+
+export const JWT_SECRET = process.env.JWT_SECRET as string;
 const pool = new Pool({
   host: process.env.DB_HOST,
   port: 5432,

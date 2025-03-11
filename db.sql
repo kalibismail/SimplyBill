@@ -1,9 +1,15 @@
 CREATE DOMAIN posint AS INTEGER
 CHECK (VALUE > 0);
 
+CREATE TABLE USERS (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password text NOT NULL
+);
 
 CREATE TABLE SELLERS (
-  abn VARCHAR(11) NOT NULL CHECK (abn ~ '^[0-9]{13}$'),
+  abn VARCHAR(11) UNIQUE NOT NULL CHECK (abn ~ '^[0-9]{11}$'),
+  user_id INTEGER REFERENCES USERS(id),
   name VARCHAR(50) NOT NULL,
   address VARCHAR(100) NOT NULL,
   primary key (abn)
@@ -11,7 +17,8 @@ CREATE TABLE SELLERS (
 
 CREATE TABLE CUSTOMERS (
   id serial,
-  abn VARCHAR(11) CHECK (abn ~ '^[0-9]{13}$'),
+  user_id INTEGER REFERENCES USERS(id),
+  abn VARCHAR(11) CHECK (abn ~ '^[0-9]{11}$'),
   name VARCHAR(50) NOT NULL,
   address VARCHAR(100) NOT NULL,
   primary key (id)
@@ -30,5 +37,5 @@ CREATE TABLE PRODUCTS (
   description VARCHAR(200) NOT NULL,
   rate INTEGER NOT NULL,
   quantity INTEGER NOT NULL,
-  primary key(id, invoice_id)
+  primary key(invoice_id, id)
 );
