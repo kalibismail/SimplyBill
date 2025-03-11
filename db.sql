@@ -27,7 +27,7 @@ CREATE TABLE CUSTOMERS (
 
 CREATE TABLE INVOICES (
   id SERIAL,
-  seller_id VARCHAR(11) NOT NULL REFERENCES SELLERS(id),
+  seller_id integer NOT NULL REFERENCES SELLERS(id),
   customer_id integer NOT NULL REFERENCES CUSTOMERS(id),
   primary key (id)
 );
