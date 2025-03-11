@@ -1,6 +1,6 @@
 import pool, { JWT_SECRET } from "../db";
 import bcrypt from "bcryptjs";
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
 export const registerUsers = async (req: Request, res: Response) => {
@@ -54,5 +54,26 @@ export const loginUsers = async (req: Request, res: Response) => {
     console.error(e)
     res.status(500).json({ error: "Server error" });
     return
+  }
+}
+
+export interface AuthenticatedRequest extends Request {
+  user?: { userId: number }
+}
+
+export const validateToken = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const authHeader = req.header("Authorization");
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Unauthorized: No token provided" });
+    return
+  }
+  const token = authHeader.split(" ")[1];
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number }
+    req.user = decoded;
+    next()
+  } catch (e) {
+    res.status(403).json({ error: "Invalid or expired token" });
   }
 }
