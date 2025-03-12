@@ -44,3 +44,43 @@ export const createProducts = async (
     res.status(500).json({ error: "Server error" });
   }
 };
+export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { invoice_id, product_id } = req.params;
+    const { description, rate, quantity } = req.body;
+
+    // Check for missing fields
+    if (!invoice_id || !product_id || !description || !rate || !quantity) {
+      return res.status(400).json({ error: "Invalid fields" });
+    }
+
+    // Check if product exists
+    const productQuery = await pool.query(
+      "SELECT * FROM PRODUCTS WHERE invoice_id = $1 AND id = $2",
+      [invoice_id, product_id]
+    );
+
+    if (productQuery.rows.length === 0) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+
+    // Update product
+    await pool.query(
+      "UPDATE PRODUCTS SET description = $1, rate = $2, quantity = $3 WHERE invoice_id = $4 AND id = $5",
+      [description, rate, quantity, invoice_id, product_id]
+    );
+
+    res.status(200).json({
+      productJsonString: JSON.stringify({
+        invoice_id,
+        product_id,
+        description,
+        rate,
+        quantity,
+      }),
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while editing the product" });
+  }
+};

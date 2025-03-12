@@ -1,4 +1,4 @@
-import { Response } from "express";
+import { Request,Response } from "express";
 import pool from "../db";
 import { AuthenticatedRequest } from "./usersController";
 import { isValidABN } from "../helpers";
@@ -31,5 +31,31 @@ export const createCustomer = async (req: AuthenticatedRequest, res: Response) =
   } catch (e) {
     console.error(e)
     res.status(500).json({ error: "Server error" });
+  }
+};
+export const editCustomer = async (req: Request, res: Response): Promise<Response | void> => {
+  try {
+    const { customer_id } = req.params;
+    const { name, address, abn } = req.body;
+
+    if (!customer_id) {
+      return res.status(400).json({ error: "Customer ID is required" });
+    }
+
+    const existingCustomer = await pool.query("SELECT * FROM CUSTOMERS WHERE id = $1", [customer_id]);
+    if (existingCustomer.rows.length === 0) {
+      return res.status(404).json({ error: "Customer not found" });
+    }
+
+    // Update the customer
+    const updatedCustomer = await pool.query(
+      "UPDATE CUSTOMERS SET name = $1, address = $2, abn = $3 WHERE id = $4 RETURNING *",
+      [name || existingCustomer.rows[0].name, address || existingCustomer.rows[0].address, abn || existingCustomer.rows[0].abn, customer_id]
+    );
+
+    return res.status(200).json(updatedCustomer.rows[0]);
+  } catch (error) {
+    console.error("Error updating customer:", error);
+    return res.status(500).json({ error: "An error occurred while editing the customer" });
   }
 };

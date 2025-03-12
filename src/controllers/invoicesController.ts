@@ -56,3 +56,57 @@ export const createInvoices = async (
     res.status(500).json({ error: "Server error" });
   }
 };
+export const editInvoice = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { invoice_id } = req.params;
+    const { seller, customer } = req.body;
+    const userId = req.user?.userId;
+
+    if (!invoice_id) {
+      res.status(400).json({ error: "Invoice ID is required" });
+      return;
+    }
+
+    if (
+      !(await sellerIsValid({ ...seller, user_id: userId })) ||
+      !(await customerIsValid({ ...customer, user_id: userId }))
+    ) {
+      res.status(400).json({ error: "Invalid fields" });
+      return;
+    }
+
+    const invoiceQuery = await pool.query(
+      "SELECT * FROM INVOICES WHERE id = $1",
+      [invoice_id]
+    );
+
+    if (invoiceQuery.rows.length === 0) {
+      res.status(404).json({ error: "Invoice not found" });
+      return;
+    }
+
+    await pool.query(
+      "UPDATE INVOICES SET seller_id = $1, customer_id = $2 WHERE id = $3",
+      [seller.seller_id, customer.customer_id, invoice_id]
+    );
+
+    res.status(200).json({
+      invoice_id: invoice_id,
+      sellerDetails: {
+        seller_id: seller.seller_id,
+        name: seller.name,
+        abn: seller.abn,
+        address: seller.address,
+      },
+      customerDetails: {
+        customer_id: customer.customer_id,
+        name: customer.name,
+        abn: customer.abn,
+        address: customer.address,
+      },
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Server error" });
+  }
+};

@@ -33,3 +33,40 @@ export const createSeller = async (req: AuthenticatedRequest, res: Response) => 
     res.status(500).json({ error: "Server error" });
   }
 }
+export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { abn } = req.params;
+    const { name, address } = req.body;
+    const userId = req.user?.userId;
+
+    if (!name || !address || !abn) {
+      res.status(400).json({ error: "Missing name, address, or abn field" });
+      return;
+    } else if (!isValidABN(String(abn))) {
+      res.status(400).json({ error: "Invalid ABN" });
+      return;
+    }
+
+    // Check if the seller exists
+    const sellerQuery = await pool.query(
+      "SELECT * FROM SELLERS WHERE abn = $1 AND user_id = $2",
+      [abn, userId]
+    );
+
+    if (sellerQuery.rows.length === 0) {
+      res.status(404).json({ error: "Seller not found" });
+      return;
+    }
+
+    // Update the seller's details
+    const updatedSeller = await pool.query(
+      "UPDATE SELLERS SET name = $1, address = $2 WHERE abn = $3 AND user_id = $4 RETURNING abn, name, address",
+      [name, address, abn, userId]
+    );
+
+    res.status(200).json({ sellerJsonString: JSON.stringify(updatedSeller.rows[0]) });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while editing the seller" });
+  }
+};

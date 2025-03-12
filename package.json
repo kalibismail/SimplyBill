@@ -13,28 +13,19 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-<<<<<<< HEAD
     "@prisma/client": "^6.4.1",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "pg": "^8.13.3",
-    "prisma": "^6.4.1"
-=======
     "bcryptjs": "^3.0.2",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "pg": "^8.13.3"
->>>>>>> 61ec78b6e7dea9e69d8c2017a55e588a111867ee
+    "pg": "^8.14.0",
+    "prisma": "^6.4.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/jest": "^29.5.14",
-<<<<<<< HEAD
-    "@types/node": "^22.13.10",
-=======
     "@types/jsonwebtoken": "^9.0.9",
->>>>>>> 61ec78b6e7dea9e69d8c2017a55e588a111867ee
+    "@types/node": "^22.13.10",
     "@types/pg": "^8.11.11",
     "@types/supertest": "^6.0.2",
     "jest": "^29.7.0",
