@@ -8,16 +8,17 @@ CREATE TABLE USERS (
 );
 
 CREATE TABLE SELLERS (
-  abn VARCHAR(11) UNIQUE NOT NULL CHECK (abn ~ '^[0-9]{11}$'),
-  user_id INTEGER REFERENCES USERS(id),
+  id SERIAL,
+  abn VARCHAR(11) NOT NULL CHECK (abn ~ '^[0-9]{11}$'),
+  user_id INTEGER NOT NULL REFERENCES USERS(id),
   name VARCHAR(50) NOT NULL,
   address VARCHAR(100) NOT NULL,
-  primary key (abn)
+  primary key (id)
 );
 
 CREATE TABLE CUSTOMERS (
-  id serial,
-  user_id INTEGER REFERENCES USERS(id),
+  id SERIAL,
+  user_id INTEGER NOT NULL REFERENCES USERS(id),
   abn VARCHAR(11) CHECK (abn ~ '^[0-9]{11}$'),
   name VARCHAR(50) NOT NULL,
   address VARCHAR(100) NOT NULL,
@@ -25,8 +26,8 @@ CREATE TABLE CUSTOMERS (
 );
 
 CREATE TABLE INVOICES (
-  id serial,
-  seller_id VARCHAR(11) NOT NULL REFERENCES SELLERS(abn),
+  id SERIAL,
+  seller_id VARCHAR(11) NOT NULL REFERENCES SELLERS(id),
   customer_id integer NOT NULL REFERENCES CUSTOMERS(id),
   primary key (id)
 );
