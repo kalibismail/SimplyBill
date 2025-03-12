@@ -1,8 +1,12 @@
 import { Router } from "express";
-import { getCustomer } from "../controllers/customersController";
+import {
+  createCustomer,
+  getCustomer,
+} from "../controllers/customersController";
 
 const router = Router();
 
 router.get("/", getCustomer);
+router.post("/create", createCustomer);
 
 export default router;
