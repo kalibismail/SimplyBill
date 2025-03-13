@@ -1,13 +1,3 @@
-<<<<<<< HEAD
-import { Pool } from "pg";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL, // Add this to your .env file
-});
-=======
 // db.js (or db.ts)
 import { configDotenv } from "dotenv";
 import { Pool } from "pg";
@@ -26,5 +16,4 @@ const pool = new Pool({
 });
 
 // Export the pool instance
->>>>>>> 61ec78b6e7dea9e69d8c2017a55e588a111867ee
 export default pool;

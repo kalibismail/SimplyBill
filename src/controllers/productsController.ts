@@ -51,7 +51,8 @@ export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
 
     // Check for missing fields
     if (!invoice_id || !product_id || !description || !rate || !quantity) {
-      return res.status(400).json({ error: "Invalid fields" });
+      res.status(400).json({ error: "Invalid fields" });
+      return
     }
 
     // Check if product exists
@@ -61,7 +62,8 @@ export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
     );
 
     if (productQuery.rows.length === 0) {
-      return res.status(404).json({ error: "Product not found" });
+      res.status(404).json({ error: "Product not found" });
+      return
     }
 
     // Update product
