@@ -50,7 +50,6 @@ export const loginUsers = async (req: Request, res: Response) => {
     const userQuery = await pool.query("SELECT * FROM USERS WHERE email = $1", [
       email,
     ]);
-    console.log("hello")
     if (userQuery.rows.length === 0) {
       res.status(401).json({ error: "Invalid credentials" });
       return;
