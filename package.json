@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "start": "nodemon --exec ts-node src/server.ts",
-    "test": "jest --detectOpenHandles",
+    "test": "jest --forceExit",
     "build": "tsc",
     "serve": "node dist/server.js"
   },
