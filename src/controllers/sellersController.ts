@@ -9,11 +9,11 @@ import { isValidABN } from "../helpers";
 
 export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { abn, companyName } = req.query;
+    const { abn, name} = req.query;
     const userId = req.user?.userId;
 
-    if (!abn && !companyName) {
-      res.status(400).json({ error: "ABN or companyName is required" });
+    if (!abn && !name) {
+      res.status(400).json({ error: "ABN or name is required" });
       return;
     }
 
@@ -26,14 +26,14 @@ export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
         return;
       }
       sellerQuery = `
-        SELECT name AS companyName, address, CAST(abn AS TEXT) AS abn
+        SELECT name AS name, address, CAST(abn AS TEXT) AS abn
         FROM SELLERS WHERE abn = $1 AND user_id = $2`;
       sellerParams = [abn, userId];
-    } else if (companyName) {
+    } else if (name) {
       sellerQuery = `
-        SELECT name AS companyName, address, CAST(abn AS TEXT) AS abn
+        SELECT name AS name, address, CAST(abn AS TEXT) AS abn
         FROM SELLERS WHERE name ILIKE $1 AND user_id = $2`;
-      sellerParams = [companyName, userId];
+      sellerParams = [name, userId];
     }
 
     const result = await pool.query(sellerQuery, sellerParams);

@@ -48,13 +48,13 @@ export const getInvoices = async (req: AuthenticatedRequest, res: Response) => {
       invoiceJsonString: JSON.stringify({
         invoice_id: invoice.invoice_id,
         sellerDetails: {
-          companyName: invoice.seller_name,
+          name: invoice.seller_name,
           address: invoice.seller_address,
           abn: invoice.seller_abn,
         },
         customerDetails: {
           customer_id: invoice.customer_id,
-          companyName: invoice.customer_name,
+          name: invoice.customer_name,
           address: invoice.customer_address,
           abn: invoice.customer_abn,
         },
@@ -66,6 +66,7 @@ export const getInvoices = async (req: AuthenticatedRequest, res: Response) => {
     res.status(500).json({ error: "An error occurred while getting the invoice" });
   }
 };
+
 
 export const createInvoices = async (
   req: AuthenticatedRequest,

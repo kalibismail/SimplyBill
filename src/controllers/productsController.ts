@@ -21,7 +21,7 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response) => {
     // Validate invoice_id and product_id
     if (!invoice_id || isNaN(Number(invoice_id)) || !product_id || isNaN(Number(product_id))) {
       res.status(400).json({ error: "Invalid or missing invoice_id or product_id" });
-      return 
+      return;
     }
 
     // Query to get a specific product associated with the invoice

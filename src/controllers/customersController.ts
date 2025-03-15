@@ -5,12 +5,12 @@ import { isValidABN } from "../helpers";
 
 export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { abn, companyName, address } = req.query;
+    const { abn, name, address } = req.query;
     const userId = req.user?.userId;
 
     // Ensure at least one parameter is provided
-    if (!abn && (!companyName || !address)) {
-      res.status(400).json({ error: "ABN or (companyName and address) is required" });
+    if (!abn && (!name || !address)) {
+      res.status(400).json({ error: "ABN or (name and address) is required" });
       return;
     }
 
@@ -26,10 +26,10 @@ export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
       customerQuery = "SELECT * FROM CUSTOMERS WHERE abn = $1 AND user_id = $2";
       customerParams = [abn, userId];
     }
-    // If (companyName, address) is provided
-    else if (companyName && address) {
+    // If (name, address) is provided
+    else if (name && address) {
       customerQuery = "SELECT * FROM CUSTOMERS WHERE name ILIKE $1 AND address ILIKE $2 AND user_id = $3";
-      customerParams = [companyName.toString(), address.toString(), userId];
+      customerParams = [name.toString(), address.toString(), userId];
     }
 
     // Ensure query is not empty before executing
@@ -51,7 +51,7 @@ export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
     res.status(200).json({
       customerJsonString: JSON.stringify({
         customer_id: customer.id,
-        companyName: customer.name,
+        name: customer.name,
         address: customer.address,
         abn: customer.abn,
       }),
