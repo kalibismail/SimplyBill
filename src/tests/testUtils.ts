@@ -30,11 +30,11 @@ export const createCustomer = async (token: string, name: string, address: strin
   return response.body;
 };
 
-export const createSeller = async (token: string, companyName: string, address: string, abn: string) => {
+export const createSeller = async (token: string, name: string, address: string, abn: string) => {
   const response = await request(app)
     .post("/sellers/create")
     .set("Authorization", `Bearer ${token}`)
-    .send({ companyName, address, abn });
+    .send({ name, address, abn });
   return response.body;
 };
 
