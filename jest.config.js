@@ -1,6 +1,8 @@
-export const preset = "ts-jest";
-export const testEnvironment = "node";
-export const transform = {
-  "^.+\\.ts$": "ts-jest",
+module.exports = {
+   preset: 'ts-jest',
+   testEnvironment: 'node',
+   transform: {
+       "^.+\\.ts$": "ts-jest",
+   },
+   testMatch: ["**/src/**/*.test.ts"],
 };
-export const testMatch = ["**/src/**/*.test.ts"];
