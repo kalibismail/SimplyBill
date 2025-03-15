@@ -2,14 +2,66 @@ import { Request, Response } from "express";
 import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
 
-export const getProducts = (req: Request, res: Response) => {
-  res.json({
-    id: 1,
-    invoice_id: 1,
-    description: "PVC Pipe",
-    rate: 20,
-    quantity: 2,
-  });
+// export const getProducts = (req: Request, res: Response) => {
+//   res.json({
+//     id: 1,
+//     invoice_id: 1,
+//     description: "PVC Pipe",
+//     rate: 20,
+//     quantity: 2,
+//   });
+// };
+
+
+export const getProducts = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { invoice_id, product_id } = req.params;
+    const userId = req.user?.userId;
+
+    // Validate invoice_id and product_id
+    if (!invoice_id || isNaN(Number(invoice_id)) || !product_id || isNaN(Number(product_id))) {
+      res.status(400).json({ error: "Invalid or missing invoice_id or product_id" });
+      return 
+    }
+
+    // Query to get a specific product associated with the invoice
+    const productQuery = `
+      SELECT
+        p.invoice_id,
+        p.id AS product_id,
+        p.description,
+        p.quantity,
+        p.rate
+      FROM PRODUCTS p
+      INNER JOIN INVOICES i ON p.invoice_id = i.id
+      INNER JOIN SELLERS s ON i.seller_id = s.id
+      WHERE p.invoice_id = $1 AND p.id = $2 AND s.user_id = $3
+    `;
+
+    const result = await pool.query(productQuery, [invoice_id, product_id, userId]);
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+
+    const product = result.rows[0];
+
+    res.status(200).json({
+      productJsonString: JSON.stringify({
+        invoice_id: product.invoice_id,
+        product_id: product.product_id,
+        description: product.description,
+        quantity: product.quantity,
+        rate: product.rate,
+      }),
+    });
+    return;
+
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while getting the product" });
+  }
 };
 
 export const createProducts = async (
@@ -84,5 +136,55 @@ export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "An error occurred while editing the product" });
+  }
+};
+
+
+export const getProductsByInvoice = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { invoice_id } = req.params;
+    const userId = req.user?.userId;
+
+    // Validate invoice_id
+    if (!invoice_id || isNaN(Number(invoice_id))) {
+      res.status(400).json({ error: "Invalid or missing invoice_id" });
+      return;
+    }
+
+    // Query to get products associated with the invoice
+    const productQuery = `
+      SELECT
+        p.invoice_id,
+        p.id AS product_id,
+        p.description,
+        p.quantity,
+        p.rate
+      FROM PRODUCTS p
+      INNER JOIN INVOICES i ON p.invoice_id = i.id
+      INNER JOIN SELLERS s ON i.seller_id = s.id
+      WHERE p.invoice_id = $1 AND s.user_id = $2
+    `;
+
+    const result = await pool.query(productQuery, [invoice_id, userId]);
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "Products not found" });
+      return;
+    }
+
+    const products = result.rows.map(product => ({
+      invoice_id: product.invoice_id,
+      product_id: product.product_id,
+      description: product.description,
+      quantity: product.quantity,
+      rate: product.rate
+    }));
+
+    res.status(200).json({ productArrayJsonString: JSON.stringify(products) });
+    return;
+
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while getting the products" });
   }
 };
