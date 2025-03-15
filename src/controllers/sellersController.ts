@@ -3,9 +3,56 @@ import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
 import { isValidABN } from "../helpers";
 
-export const getSeller = (req: AuthenticatedRequest, res: Response) => {
-  res.json({ abn: 1234567891011, name: "Kalib", address: "unsw" });
+// export const getSeller = (req: AuthenticatedRequest, res: Response) => {
+//   res.json({ abn: 1234567891011, name: "Kalib", address: "unsw" });
+// };
+
+export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { abn, companyName } = req.query;
+    const userId = req.user?.userId;
+
+    if (!abn && !companyName) {
+      res.status(400).json({ error: "ABN or companyName is required" });
+      return;
+    }
+
+    let sellerQuery: string = "";
+    let sellerParams: any[] = [];
+
+    if (abn) {
+      if (!isValidABN(String(abn))) {
+        res.status(400).json({ error: "Invalid ABN" });
+        return;
+      }
+      sellerQuery = `
+        SELECT name AS companyName, address, CAST(abn AS TEXT) AS abn
+        FROM SELLERS WHERE abn = $1 AND user_id = $2`;
+      sellerParams = [abn, userId];
+    } else if (companyName) {
+      sellerQuery = `
+        SELECT name AS companyName, address, CAST(abn AS TEXT) AS abn
+        FROM SELLERS WHERE name ILIKE $1 AND user_id = $2`;
+      sellerParams = [companyName, userId];
+    }
+
+    const result = await pool.query(sellerQuery, sellerParams);
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "Seller not found" });
+      return;
+    }
+
+    const seller = result.rows[0];
+
+    res.status(200).json({ sellerJsonString: JSON.stringify(seller) }); // ✅ No explicit return
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while getting the seller" });
+  }
 };
+
+
 
 export const createSeller = async (req: AuthenticatedRequest, res: Response) => {
   try {
