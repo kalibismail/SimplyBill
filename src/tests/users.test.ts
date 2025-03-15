@@ -39,3 +39,30 @@ describe("POST /users/login ", () => {
     expect(response.body.token).toBeDefined();
   });
 });
+
+describe("DELETE /users/delete ", () => {
+  it("should return a 400 status and an error message due to missing email", async () => {
+    const response = await request(app).delete("/users/delete");
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBeDefined();
+  });
+
+  it("should return a 404 status and an error message due to not finding user", async () => {
+    const response = await request(app)
+      .delete("/users/delete")
+      .send({ email: "notauser@email.com" });
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBeDefined();
+  });
+
+  it("should return a 200 status", async () => {
+    const response1 = await request(app)
+      .post("/users/register")
+      .send({ email: "email@email.com", password: "password" });
+    const response = await request(app)
+      .delete("/users/delete")
+      .send({ email: "email@email.com" });
+    expect(response.status).toBe(200);
+  });
+});
+
