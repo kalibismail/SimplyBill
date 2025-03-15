@@ -3,8 +3,64 @@ import pool from "../db";
 import { AuthenticatedRequest } from "./usersController";
 import { isValidABN } from "../helpers";
 
-export const getCustomer = (req: AuthenticatedRequest, res: Response) => {
-  res.json({ id: 1, name: "Kalib", address: "unsw" });
+export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { abn, companyName, address } = req.query;
+    const userId = req.user?.userId;
+
+    // Ensure at least one parameter is provided
+    if (!abn && (!companyName || !address)) {
+      res.status(400).json({ error: "ABN or (companyName and address) is required" });
+      return;
+    }
+
+    let customerQuery: string = "";
+    let customerParams: any[] = [];
+
+    // If ABN is provided, validate format
+    if (abn) {
+      if (!isValidABN(String(abn))) {
+        res.status(400).json({ error: "Invalid ABN" });
+        return;
+      }
+      customerQuery = "SELECT * FROM CUSTOMERS WHERE abn = $1 AND user_id = $2";
+      customerParams = [abn, userId];
+    }
+    // If (companyName, address) is provided
+    else if (companyName && address) {
+      customerQuery = "SELECT * FROM CUSTOMERS WHERE name ILIKE $1 AND address ILIKE $2 AND user_id = $3";
+      customerParams = [companyName.toString(), address.toString(), userId];
+    }
+
+    // Ensure query is not empty before executing
+    if (!customerQuery) {
+      res.status(500).json({ error: "An error occurred while building the query" });
+      return;
+    }
+
+    // Query the database for the customer
+    const result = await pool.query(customerQuery, customerParams);
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "Customer not found" });
+      return;
+    }
+
+    const customer = result.rows[0];
+
+    res.status(200).json({
+      customerJsonString: JSON.stringify({
+        customer_id: customer.id,
+        companyName: customer.name,
+        address: customer.address,
+        abn: customer.abn,
+      }),
+    });
+
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while retrieving the customer" });
+  }
 };
 
 export const createCustomer = async (req: AuthenticatedRequest, res: Response) => {
