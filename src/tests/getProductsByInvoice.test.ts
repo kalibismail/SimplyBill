@@ -24,7 +24,6 @@ describe("GET /invoice-products", () => {
   });
 
   afterAll(async () => {
-    // await pool.query("DELETE FROM PRODUCTS");
     await pool.query("DELETE FROM INVOICES WHERE id = $1", [invoiceId]);
     await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customer.id]);
     await pool.query("DELETE FROM SELLERS WHERE id = $1", [seller.id]);
