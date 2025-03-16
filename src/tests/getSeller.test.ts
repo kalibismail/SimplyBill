@@ -1,6 +1,6 @@
 import request from "supertest";
 import app from "../app";
-import { registerUser, loginUser, createSeller } from "../tests/testUtils";
+import { registerUser, loginUser, createSeller } from "../tests/getTestUtils";
 import pool from "../db";
 
 describe("GET /sellers", () => {
@@ -8,11 +8,10 @@ describe("GET /sellers", () => {
   let seller: { name: string; address: string; abn: string };
 
   beforeAll(async () => {
-    // Register and login user
     await registerUser("seller@example.com", "password");
     token = await loginUser("seller@example.com", "password");
 
-    // Create a seller under this user with a valid ABN
+    await pool.query("DELETE FROM SELLERS WHERE abn = $1", ["51824753556"]);
     seller = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", "51824753556");
   });
 
@@ -35,7 +34,7 @@ describe("GET /sellers", () => {
     const response = await request(app)
       .get("/sellers")
       .set("Authorization", `Bearer ${token}`)
-      .query({ abn: "10000000000" }); // Invalid ABN
+      .query({ abn: "10000000000" });
     expect(response.status).toBe(404);
     expect(response.body.error).toBe("Seller not found");
   });
