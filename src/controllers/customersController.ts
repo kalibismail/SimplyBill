@@ -105,11 +105,6 @@ export const editCustomer = async (
     const { customer_id } = req.params;
     const { name, address, abn } = req.body;
 
-    if (!customer_id) {
-      res.status(400).json({ error: "Customer ID is required" });
-      return;
-    }
-
     const existingCustomer = await pool.query(
       "SELECT * FROM CUSTOMERS WHERE id = $1",
       [customer_id]
