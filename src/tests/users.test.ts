@@ -59,47 +59,40 @@ jest.mock("../middleware/auth", () => ({
 
 describe("DELETE /users/delete", () => {
   beforeEach(() => {
-      jest.clearAllMocks();
+    jest.clearAllMocks();
   });
 
   it("should return a 200 status when the user is successfully deleted", async () => {
-      (pool.query as jest.Mock)
-          .mockResolvedValueOnce({ rows: [{ user_id: "123" }] }) // SELECT query
-          .mockResolvedValueOnce({}); // DELETE query
+    (pool.query as jest.Mock)
+      .mockResolvedValueOnce({ rows: [{ user_id: "123" }] }) // SELECT query
+      .mockResolvedValueOnce({}); // DELETE query
 
-      const response = await request(app)
-          .delete("/users/delete")
-          .set("Authorization", "Bearer mockToken"); // Ensure token is set
+    const response = await request(app)
+      .delete("/users/delete")
+      .set("Authorization", "Bearer mockToken"); // Ensure token is set
 
-      expect(response.status).toBe(200);
-      expect(response.body.message).toBe("User deleted successfully");
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("User deleted successfully");
   });
 
   it("should return a 404 if the user does not exist", async () => {
-      (pool.query as jest.Mock).mockResolvedValueOnce({ rows: [] }); // No user found
+    (pool.query as jest.Mock).mockResolvedValueOnce({ rows: [] }); // No user found
 
-      const response = await request(app)
-          .delete("/users/delete")
-          .set("Authorization", "Bearer mockToken");
+    const response = await request(app)
+      .delete("/users/delete")
+      .set("Authorization", "Bearer mockToken");
 
-      expect(response.status).toBe(404);
-      expect(response.body.error).toBe("User not found");
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe("User not found");
   });
 
   it("should return a 400 if req.user.userId is missing", async () => {
-      jest.mock("../middleware/auth", () => ({
-          validateToken: jest.fn((req: any, _: Response, next: Function) => {
-              req.user = {}; // Simulate missing userId
-              next();
-          }),
-      }));
+    const response = await request(app)
+      .delete("/users/delete")
+      .set("Authorization", "Bearer mockToken");
 
-      const response = await request(app)
-          .delete("/users/delete")
-          .set("Authorization", "Bearer mockToken");
-
-      expect(response.status).toBe(400);
-      expect(response.body.error).toBe("Invalid user ID");
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe("Invalid user ID");
   });
 });
 
