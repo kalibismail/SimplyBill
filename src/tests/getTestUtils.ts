@@ -27,10 +27,6 @@ export const loginUser = async (email: string, password: string) => {
     .post("/users/login")
     .send({ email, password });
 
-  if (response.status !== 200) {
-    throw new Error(`Login failed: ${response.body.error}`);
-  }
-
   return response.body.token;
 };
 
@@ -45,10 +41,6 @@ export const createCustomer = async (token: string, name: string, address: strin
     .set("Authorization", `Bearer ${token}`)
     .send({ name, address, abn });
 
-  if (response.status !== 201) {
-    console.error("customer creation failed:", response.body.error);
-    throw new Error(`customer creation failed: ${response.body.error}`);
-  }
   return response.body;
 };
 
@@ -62,10 +54,6 @@ export const createSeller = async (token: string, name: string, address: string,
     .post("/sellers/create")
     .set("Authorization", `Bearer ${token}`)
     .send({ name, address, abn });
-  if (response.status !== 201) {
-    console.error("Seller creation failed:", response.body.error);
-    throw new Error(`Seller creation failed: ${response.body.error}`);
-  }
   return response.body;
 };
 
@@ -83,12 +71,6 @@ export const createInvoice = async (token: string, seller: { id: number, name: s
       seller,
       customer,
     });
-
-  if (response.status !== 201) {
-    console.error("Invoice creation failed:", response.body.error);
-    throw new Error(`Invoice creation failed: ${response.body.error}`);
-  }
-
   return response.body.invoice_id;
 };
 
@@ -108,11 +90,6 @@ export const createProduct = async (
     .post("/products/create")
     .set("Authorization", `Bearer ${token}`)
     .send({ invoice_id: invoiceId, description, quantity, rate });
-
-  if (response.status !== 201) {
-    throw new Error(`Product creation failed: ${response.body.error}`);
-  }
-
   return response.body.product_id;
 };
 
