@@ -5,19 +5,18 @@ import pool from "../db";
 
 describe("GET /sellers", () => {
   let token: string;
-  let seller: { name: string; address: string; abn: string };
+  let sellerId: number;
 
   beforeAll(async () => {
     await registerUser("seller@example.com", "password");
     token = await loginUser("seller@example.com", "password");
 
-    await pool.query("DELETE FROM SELLERS WHERE abn = $1", ["51824753556"]);
-    seller = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", "51824753556");
+    sellerId = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", "51824753556");
   });
 
   afterAll(async () => {
-    if (seller) {
-      await pool.query("DELETE FROM SELLERS WHERE abn = $1", ["51824753556"]);
+    if (sellerId) {
+      await pool.query("DELETE FROM SELLERS WHERE id = $1", [sellerId]);
     }
   });
 
@@ -43,13 +42,11 @@ describe("GET /sellers", () => {
     const response = await request(app)
       .get("/sellers")
       .set("Authorization", `Bearer ${token}`)
-      .query({ abn: "51824753556"});
+      .query({ abn: "51824753556" });
     expect(response.status).toBe(200);
-    expect(response.body.sellerJsonString).toBeDefined();
-    const sellerData = JSON.parse(response.body.sellerJsonString);
-    expect(sellerData.abn).toBe("51824753556");
-    expect(sellerData.name).toBe("Test Seller Pty Ltd");
-    expect(sellerData.address).toBe("123 Seller St");
+    expect(response.body.abn).toBe("51824753556");
+    expect(response.body.name).toBe("Test Seller Pty Ltd");
+    expect(response.body.address).toBe("123 Seller St");
   });
 
   it("should return a 200 status and the seller details using company name", async () => {
@@ -58,11 +55,9 @@ describe("GET /sellers", () => {
       .set("Authorization", `Bearer ${token}`)
       .query({ name: "Test Seller Pty Ltd" });
     expect(response.status).toBe(200);
-    expect(response.body.sellerJsonString).toBeDefined();
-    const sellerData = JSON.parse(response.body.sellerJsonString);
-    expect(sellerData.abn).toBe("51824753556");
-    expect(sellerData.name).toBe("Test Seller Pty Ltd");
-    expect(sellerData.address).toBe("123 Seller St");
+    expect(response.body.abn).toBe("51824753556");
+    expect(response.body.name).toBe("Test Seller Pty Ltd");
+    expect(response.body.address).toBe("123 Seller St");
   });
 
   it("should return a 401 status if no authentication token is provided", async () => {

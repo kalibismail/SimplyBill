@@ -8,7 +8,7 @@ import { AuthenticatedRequest } from "../middleware/auth";
 
 export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { abn, name} = req.query;
+    const { abn, name } = req.query;
     const userId = req.user?.userId;
 
     if (!abn && !name) {
@@ -44,7 +44,7 @@ export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
 
     const seller = result.rows[0];
 
-    res.status(200).json({ sellerJsonString: JSON.stringify(seller) });
+    res.status(200).json(seller);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "An error occurred while getting the seller" });
@@ -130,32 +130,32 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
 };
 
 export const deleteSeller = async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { abn } = req.params;
-      const userId = req.user?.userId;
-  
-      if (!abn) {
-        res.status(404).json({ error: "Seller with ABN does not exist"});
-        return;
-      }
-  
-      // Check if the seller exists
-      const sellerQuery = await pool.query(
-        "SELECT * FROM SELLERS WHERE abn = $1 AND user_id = $2",
-        [abn, userId]
-      );
-  
-      if (sellerQuery.rows.length === 0) {
-        res.status(404).json({ error: "Seller not found" });
-        return;
-      }
-  
-      // Delete seller
-      await pool.query("DELETE FROM SELLERS WHERE abn = $1 AND user_id = $2", [abn, userId]);
-  
-      res.status(200).json({ message: "Seller deleted successfully" });
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: "An error occured while deleting the seller" });
+  try {
+    const { abn } = req.params;
+    const userId = req.user?.userId;
+
+    if (!abn) {
+      res.status(404).json({ error: "Seller with ABN does not exist" });
+      return;
     }
+
+    // Check if the seller exists
+    const sellerQuery = await pool.query(
+      "SELECT * FROM SELLERS WHERE abn = $1 AND user_id = $2",
+      [abn, userId]
+    );
+
+    if (sellerQuery.rows.length === 0) {
+      res.status(404).json({ error: "Seller not found" });
+      return;
+    }
+
+    // Delete seller
+    await pool.query("DELETE FROM SELLERS WHERE abn = $1 AND user_id = $2", [abn, userId]);
+
+    res.status(200).json({ message: "Seller deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occured while deleting the seller" });
+  }
 }
