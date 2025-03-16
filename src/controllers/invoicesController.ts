@@ -21,31 +21,21 @@ export const createInvoices = async (
       res.status(400).json({ error: "Invalid fields" });
       return;
     }
-    const invoiceQuery = await pool.query(
-      "SELECT * FROM INVOICES WHERE seller_id = $1 AND customer_id = $2",
-      [seller.seller_id, customer.costumer_id]
-    );
-    if (invoiceQuery.rows.length > 0) {
-      res
-        .status(409)
-        .json({ error: "Invoice with those details already exists" });
-      return;
-    }
     const invoice = await pool.query(
       "INSERT INTO INVOICES (seller_id, customer_id) VALUES ($1, $2) RETURNING id",
-      [seller.seller_id, customer.customer_id]
+      [seller.id, customer.id]
     );
     const { id } = invoice.rows[0];
     res.status(201).json({
       invoice_id: id,
       sellerDetails: {
-        seller_id: seller.seller_id,
+        seller_id: seller.id,
         name: seller.name,
         abn: seller.abn,
         address: seller.address,
       },
       customerDetails: {
-        customer_id: customer.customer_id,
+        customer_id: customer.id,
         name: customer.name,
         abn: customer.abn,
         address: customer.address,
@@ -87,19 +77,19 @@ export const editInvoice = async (req: AuthenticatedRequest, res: Response) => {
 
     await pool.query(
       "UPDATE INVOICES SET seller_id = $1, customer_id = $2 WHERE id = $3",
-      [seller.seller_id, customer.customer_id, invoice_id]
+      [seller.id, customer.id, invoice_id]
     );
 
     res.status(200).json({
       invoice_id: invoice_id,
       sellerDetails: {
-        seller_id: seller.seller_id,
+        seller_id: seller.id,
         name: seller.name,
         abn: seller.abn,
         address: seller.address,
       },
       customerDetails: {
-        customer_id: customer.customer_id,
+        customer_id: customer.id,
         name: customer.name,
         abn: customer.abn,
         address: customer.address,
