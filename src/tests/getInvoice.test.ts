@@ -7,25 +7,21 @@ jest.setTimeout(80000); // 20 seconds timeout for long-running tests
 describe("GET /invoices", () => {
   let token: string;
   let invoiceId: number;
+  let seller: { id: number, name: string, address: string, abn: number }
+  let customer: { id: number, name: string, address: string, abn?: number }
 
   beforeAll(async () => {
     await registerUser("seller@example.com", "password");
     token = await loginUser("seller@example.com", "password");
-
-    const sellerId = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", "51824753556");
-
-    const customerId = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", "91841570529");
-
-    invoiceId = await createInvoice(token, sellerId, customerId);
-    console.log("InvoiceID : ", invoiceId);
+    seller = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", 51824753556);
+    customer = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", 91841570529);
+    invoiceId = await createInvoice(token, seller, customer);
   });
 
   afterAll(async () => {
-    await pool.query("DELETE FROM PRODUCTS");
-    await pool.query("DELETE FROM INVOICES");
-    await pool.query("DELETE FROM CUSTOMERS");
-    await pool.query("DELETE FROM SELLERS");
-    await pool.query("DELETE FROM USERS");
+    await pool.query("DELETE FROM INVOICES WHERE id = $1", [invoiceId]);
+    await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customer.id]);
+    await pool.query("DELETE FROM SELLERS WHERE id = $1", [seller.id]);
   });
 
   it("should return a 400 status due to missing parameters", async () => {
@@ -53,23 +49,20 @@ describe("GET /invoices", () => {
       .set("Authorization", `Bearer ${token}`)
       .query({ invoice_id: invoiceId });
     expect(response.status).toBe(200);
-    expect(response.body.invoiceJsonString).toBeDefined();
 
-    const invoiceData = JSON.parse(response.body.invoiceJsonString);
-
-    expect(invoiceData.invoice_id).toBe(invoiceId);
-    expect(invoiceData.sellerDetails.name).toBe("Test Seller Pty Ltd");
-    expect(invoiceData.sellerDetails.address).toBe("123 Seller St");
+    expect(response.body.invoice_id).toBe(invoiceId);
+    expect(response.body.sellerDetails.name).toBe("Test Seller Pty Ltd");
+    expect(response.body.sellerDetails.address).toBe("123 Seller St");
 
 
-    expect(typeof invoiceData.sellerDetails.abn).toBe("string");
-    expect(invoiceData.sellerDetails.abn).toBe("51824753556");
+    expect(typeof response.body.sellerDetails.abn).toBe("string");
+    expect(response.body.sellerDetails.abn).toBe("51824753556");
 
-    expect(invoiceData.customerDetails.name).toBe("Test Customer Pty Ltd");
-    expect(invoiceData.customerDetails.address).toBe("456 Customer St");
+    expect(response.body.customerDetails.name).toBe("Test Customer Pty Ltd");
+    expect(response.body.customerDetails.address).toBe("456 Customer St");
 
-    expect(typeof invoiceData.customerDetails.abn).toBe("string");
-    expect(invoiceData.customerDetails.abn).toBe("91841570529");
+    expect(typeof response.body.customerDetails.abn).toBe("string");
+    expect(response.body.customerDetails.abn).toBe("91841570529");
   });
 
   it("should return a 401 status if no authentication token is provided", async () => {

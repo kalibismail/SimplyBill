@@ -39,7 +39,7 @@ export const loginUser = async (email: string, password: string) => {
  * Requires authentication via token.
  * Returns the customer ID.
  */
-export const createCustomer = async (token: string, name: string, address: string, abn: string) => {
+export const createCustomer = async (token: string, name: string, address: string, abn: number) => {
   const response = await request(app)
     .post("/customers/create")
     .set("Authorization", `Bearer ${token}`)
@@ -49,7 +49,7 @@ export const createCustomer = async (token: string, name: string, address: strin
     console.error("customer creation failed:", response.body.error);
     throw new Error(`customer creation failed: ${response.body.error}`);
   }
-  return response.body.customer_id;
+  return response.body;
 };
 
 /**
@@ -57,17 +57,16 @@ export const createCustomer = async (token: string, name: string, address: strin
  * Requires authentication via token.
  * Returns the seller ID.
  */
-export const createSeller = async (token: string, name: string, address: string, abn: string) => {
+export const createSeller = async (token: string, name: string, address: string, abn: number) => {
   const response = await request(app)
     .post("/sellers/create")
     .set("Authorization", `Bearer ${token}`)
     .send({ name, address, abn });
-
   if (response.status !== 201) {
     console.error("Seller creation failed:", response.body.error);
     throw new Error(`Seller creation failed: ${response.body.error}`);
   }
-  return response.body.seller_id;
+  return response.body;
 };
 
 /**
@@ -75,15 +74,14 @@ export const createSeller = async (token: string, name: string, address: string,
  * Requires authentication via token.
  * Returns the invoice ID.
  */
-export const createInvoice = async (token: string, sellerId: number, customerId: number) => {
-  console.log(`Creating invoice for Seller ID: ${sellerId}, Customer ID: ${customerId}`);
+export const createInvoice = async (token: string, seller: { id: number, name: string, address: string, abn: number }, customer: { id: number, name: string, address: string, abn?: number }) => {
 
   const response = await request(app)
     .post("/invoices/create")
     .set("Authorization", `Bearer ${token}`)
     .send({
-      seller: { seller_id: sellerId },
-      customer: { customer_id: customerId },
+      seller,
+      customer,
     });
 
   if (response.status !== 201) {

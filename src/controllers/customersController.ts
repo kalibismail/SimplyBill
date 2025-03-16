@@ -49,7 +49,7 @@ export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
     const customer = result.rows[0];
 
     res.status(200).json({
-      customer_id: customer.id,
+      id: customer.id,
       name: customer.name,
       address: customer.address,
       abn: customer.abn,
@@ -91,7 +91,7 @@ export const createCustomer = async (
     );
     const { id } = customer.rows[0];
 
-    res.status(201).json({ customer_id: id, name, address, abn });
+    res.status(201).json({ id: id, name, address, abn });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Server error" });

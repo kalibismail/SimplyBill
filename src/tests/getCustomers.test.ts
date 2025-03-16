@@ -5,18 +5,18 @@ import pool from "../db";
 
 describe("GET /customers", () => {
   let token: string;
-  let customerId: number;
+  let customer: { id: number, name: string, address: string, abn?: number };
 
   beforeAll(async () => {
     // Register and login user
     await registerUser("customer@example.com", "password");
     token = await loginUser("customer@example.com", "password");
 
-    customerId = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", "51824753556");
+    customer = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", 51824753556);
   });
 
   afterAll(async () => {
-    await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customerId]);
+    await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customer.id]);
   });
 
   it("should return a 400 status due to missing parameters", async () => {

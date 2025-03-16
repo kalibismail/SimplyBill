@@ -81,7 +81,7 @@ export const createSeller = async (
     );
     const { id } = seller.rows[0];
 
-    res.status(201).json({ seller_id: id, name, address, abn });
+    res.status(201).json({ id: id, name, address, abn });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Server error" });

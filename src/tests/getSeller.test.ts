@@ -5,18 +5,18 @@ import pool from "../db";
 
 describe("GET /sellers", () => {
   let token: string;
-  let sellerId: number;
+  let seller: { id: number, name: string, address: string, abn?: number };
 
   beforeAll(async () => {
     await registerUser("seller@example.com", "password");
     token = await loginUser("seller@example.com", "password");
 
-    sellerId = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", "51824753556");
+    seller = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", 51824753556);
   });
 
   afterAll(async () => {
-    if (sellerId) {
-      await pool.query("DELETE FROM SELLERS WHERE id = $1", [sellerId]);
+    if (seller.id) {
+      await pool.query("DELETE FROM SELLERS WHERE id = $1", [seller.id]);
     }
   });
 

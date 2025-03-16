@@ -20,6 +20,7 @@ export const getInvoices = async (req: AuthenticatedRequest, res: Response) => {
     const invoiceQuery = `
       SELECT
         i.id AS invoice_id,
+        s.id AS seller_id,
         s.name AS seller_name,
         s.address AS seller_address,
         s.abn AS seller_abn,
@@ -43,20 +44,19 @@ export const getInvoices = async (req: AuthenticatedRequest, res: Response) => {
     const invoice = result.rows[0];
 
     res.status(200).json({
-      invoiceJsonString: JSON.stringify({
-        invoice_id: invoice.invoice_id,
-        sellerDetails: {
-          name: invoice.seller_name,
-          address: invoice.seller_address,
-          abn: invoice.seller_abn,
-        },
-        customerDetails: {
-          customer_id: invoice.customer_id,
-          name: invoice.customer_name,
-          address: invoice.customer_address,
-          abn: invoice.customer_abn,
-        },
-      }),
+      invoice_id: invoice.invoice_id,
+      sellerDetails: {
+        id: invoice.seller_id,
+        name: invoice.seller_name,
+        address: invoice.seller_address,
+        abn: invoice.seller_abn,
+      },
+      customerDetails: {
+        id: invoice.customer_id,
+        name: invoice.customer_name,
+        address: invoice.customer_address,
+        abn: invoice.customer_abn,
+      },
     });
 
   } catch (e) {
@@ -88,13 +88,13 @@ export const createInvoices = async (
     res.status(201).json({
       invoice_id: id,
       sellerDetails: {
-        seller_id: seller.id,
+        id: seller.id,
         name: seller.name,
         abn: seller.abn,
         address: seller.address,
       },
       customerDetails: {
-        customer_id: customer.id,
+        id: customer.id,
         name: customer.name,
         abn: customer.abn,
         address: customer.address,
@@ -142,13 +142,13 @@ export const editInvoice = async (req: AuthenticatedRequest, res: Response) => {
     res.status(200).json({
       invoice_id: invoice_id,
       sellerDetails: {
-        seller_id: seller.id,
+        id: seller.id,
         name: seller.name,
         abn: seller.abn,
         address: seller.address,
       },
       customerDetails: {
-        customer_id: customer.id,
+        id: customer.id,
         name: customer.name,
         abn: customer.abn,
         address: customer.address,
@@ -162,35 +162,35 @@ export const editInvoice = async (req: AuthenticatedRequest, res: Response) => {
 
 
 export const deleteInvoice = async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { invoice_id } = req.params; // Get invoice_id from route parameters
-      const user_id = req.user?.userId;
-  
-      if (!invoice_id) {
-        res.status(400).json({ error: "Invoice ID is required" });
-        return;
-      }
-  
-      // Check if the invoice exists
-      const invoiceQuery = await pool.query(
-        "SELECT * FROM INVOICES WHERE id = $1 AND seller_id = $2",
-        [invoice_id, user_id]
-      );
-  
-      if (invoiceQuery.rows.length === 0) {
-        res.status(404).json({ error: "Invoice not found" });
-        return;
-      }
-  
-      // Delete the invoice
-      await pool.query("DELETE FROM INVOICES WHERE id = $1 AND seller_id = $2", [
-        invoice_id,
-        user_id,
-      ]);
-  
-      res.status(200).json({ message: "Invoice deleted successfully" });
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: "Server error" });
+  try {
+    const { invoice_id } = req.params; // Get invoice_id from route parameters
+    const user_id = req.user?.userId;
+
+    if (!invoice_id) {
+      res.status(400).json({ error: "Invoice ID is required" });
+      return;
     }
-  };
+
+    // Check if the invoice exists
+    const invoiceQuery = await pool.query(
+      "SELECT * FROM INVOICES WHERE id = $1 AND seller_id = $2",
+      [invoice_id, user_id]
+    );
+
+    if (invoiceQuery.rows.length === 0) {
+      res.status(404).json({ error: "Invoice not found" });
+      return;
+    }
+
+    // Delete the invoice
+    await pool.query("DELETE FROM INVOICES WHERE id = $1 AND seller_id = $2", [
+      invoice_id,
+      user_id,
+    ]);
+
+    res.status(200).json({ message: "Invoice deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Server error" });
+  }
+};
