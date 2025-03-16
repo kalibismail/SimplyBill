@@ -49,8 +49,7 @@ export const createCustomer = async (token: string, name: string, address: strin
     console.error("customer creation failed:", response.body.error);
     throw new Error(`customer creation failed: ${response.body.error}`);
   }
-
-  return response.body.customer_id ?? response.body.id;
+  return response.body.customer_id;
 };
 
 /**
@@ -68,7 +67,7 @@ export const createSeller = async (token: string, name: string, address: string,
     console.error("Seller creation failed:", response.body.error);
     throw new Error(`Seller creation failed: ${response.body.error}`);
   }
-
+  console.log(response.body)
   return response.body.seller_id ?? response.body.id;
 };
 

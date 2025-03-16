@@ -5,22 +5,18 @@ import pool from "../db";
 
 describe("GET /customers", () => {
   let token: string;
-  let customer: { name: string; address: string; abn: string };
+  let customerId: number;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     // Register and login user
     await registerUser("customer@example.com", "password");
     token = await loginUser("customer@example.com", "password");
 
-    customer = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", "51824753556");
+    customerId = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", "51824753556");
   });
 
-  afterEach(async () => {
-    await pool.query("DELETE FROM PRODUCTS");
-    await pool.query("DELETE FROM INVOICES");
-    await pool.query("DELETE FROM CUSTOMERS");
-    await pool.query("DELETE FROM SELLERS");
-    await pool.query("DELETE FROM USERS");
+  afterAll(async () => {
+    await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customerId]);
   });
 
   it("should return a 400 status due to missing parameters", async () => {
@@ -56,11 +52,9 @@ describe("GET /customers", () => {
       .set("Authorization", `Bearer ${token}`)
       .query({ abn: "51824753556" });
     expect(response.status).toBe(200);
-    expect(response.body.customerJsonString).toBeDefined();
-    const customerData = JSON.parse(response.body.customerJsonString);
-    expect(customerData.abn).toBe("51824753556");
-    expect(customerData.name).toBe("Test Customer Pty Ltd");
-    expect(customerData.address).toBe("456 Customer St");
+    expect(response.body.abn).toBe("51824753556");
+    expect(response.body.name).toBe("Test Customer Pty Ltd");
+    expect(response.body.address).toBe("456 Customer St");
   });
 
   it("should return a 200 status and the customer details using name and address", async () => {
@@ -69,13 +63,9 @@ describe("GET /customers", () => {
       .set("Authorization", `Bearer ${token}`)
       .query({ name: "Test Customer Pty Ltd", address: "456 Customer St" });
     expect(response.status).toBe(200);
-    expect(response.body.customerJsonString).toBeDefined();
-    const customerData = JSON.parse(response.body.customerJsonString);
-    expect(customerData.abn).toBe("51824753556");
-    expect(customerData.name).toBe("Test Customer Pty Ltd");
-    expect(customerData.address).toBe("456 Customer St");
-    expect(customerData.address).toBe("456 Customer St");
-
+    expect(response.body.abn).toBe("51824753556");
+    expect(response.body.name).toBe("Test Customer Pty Ltd");
+    expect(response.body.address).toBe("456 Customer St");
   });
 
   it("should return a 401 status if no authentication token is provided", async () => {
