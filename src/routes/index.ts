@@ -4,7 +4,7 @@ import sellersRoutes from "./sellers";
 import productsRoutes from "./products";
 import invoicesRoutes from "./invoices";
 import usersRoutes from "./users";
-import { validateToken } from "../controllers/usersController";
+import { validateToken } from "../middleware/auth";
 
 const router = Router();
 

@@ -2,6 +2,7 @@ import pool, { JWT_SECRET } from "../db";
 import bcrypt from "bcryptjs";
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const registerUsers = async (req: Request, res: Response) => {
   try {
@@ -50,7 +51,6 @@ export const loginUsers = async (req: Request, res: Response) => {
     const userQuery = await pool.query("SELECT * FROM USERS WHERE email = $1", [
       email,
     ]);
-    console.log("hello")
     if (userQuery.rows.length === 0) {
       res.status(401).json({ error: "Invalid credentials" });
       return;
@@ -70,33 +70,32 @@ export const loginUsers = async (req: Request, res: Response) => {
   }
 };
 
-export interface AuthenticatedRequest extends Request {
-  user?: { userId: number };
-}
 
-export const validateToken = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-) => {
-  const authHeader = req.header("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    res.status(401).json({ error: "Unauthorized: No token provided" });
-    return;
-  }
-  const token = authHeader.split(" ")[1];
+export const deleteUser = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-    const user = await pool.query("SELECT * FROM USERS WHERE id = $1", [
-      decoded.userId,
-    ]);
-    if (user.rows.length === 0) {
-      res.status(403).json({ error: "Invalid or expired token" });
+    console.log("DEBUG: req.user =", req.user);
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(400).json({ error: "Invalid user ID" });
       return;
     }
-    req.user = decoded;
-    next();
+
+    // Check if the seller exists
+    const userQuery = await pool.query(
+      "SELECT * FROM USERS WHERE user_id = $1", [userId]);
+
+    if (userQuery.rows.length === 0) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    // Delete seller
+    await pool.query("DELETE FROM USERS WHERE user_id = $1", [userId]);
+
+    res.status(200).json({ message: "User deleted successfully" });
   } catch (e) {
-    res.status(403).json({ error: "Invalid or expired token" });
+    console.error(e);
+    res.status(500).json({ error: "An error occured while deleting the user" });
   }
-};
+}
