@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
 import { customerIsValid, sellerIsValid } from "../helpers";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const getInvoices = (req: AuthenticatedRequest, res: Response) => {
   res.json({ id: 1, seller_id: 1234567891011, customer_id: 1 });
@@ -110,3 +110,38 @@ export const editInvoice = async (req: AuthenticatedRequest, res: Response) => {
     res.status(500).json({ error: "Server error" });
   }
 };
+
+
+export const deleteInvoice = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { invoice_id } = req.params; // Get invoice_id from route parameters
+      const user_id = req.user?.userId;
+  
+      if (!invoice_id) {
+        res.status(400).json({ error: "Invoice ID is required" });
+        return;
+      }
+  
+      // Check if the invoice exists
+      const invoiceQuery = await pool.query(
+        "SELECT * FROM INVOICES WHERE id = $1 AND seller_id = $2",
+        [invoice_id, user_id]
+      );
+  
+      if (invoiceQuery.rows.length === 0) {
+        res.status(404).json({ error: "Invoice not found" });
+        return;
+      }
+  
+      // Delete the invoice
+      await pool.query("DELETE FROM INVOICES WHERE id = $1 AND seller_id = $2", [
+        invoice_id,
+        user_id,
+      ]);
+  
+      res.status(200).json({ message: "Invoice deleted successfully" });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: "Server error" });
+    }
+  };

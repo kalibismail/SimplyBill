@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import pool from "../db";
-import { AuthenticatedRequest } from "./usersController";
 import { isValidABN } from "../helpers";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const getCustomer = (req: AuthenticatedRequest, res: Response) => {
   res.json({ id: 1, name: "Kalib", address: "unsw" });
@@ -86,3 +86,35 @@ export const editCustomer = async (
     return;
   }
 };
+
+
+export const deleteCustomer = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { customer_id } = req.params;
+      const user_id = req.user?.userId;
+  
+      if (!customer_id) {
+        res.status(400).json({ error: "customer ID is required" });
+        return;
+      }
+  
+      // Check if the product exists under the specified invoice
+      const productQuery = await pool.query(
+        "SELECT * FROM CUSTOMERS WHERE customer_id = $1",
+        [customer_id]
+      );
+  
+      if (productQuery.rows.length === 0) {
+        res.status(404).json({ error: "Customer not found" });
+        return;
+      }
+  
+      // Delete the product
+      await pool.query("DELETE FROM CUSTOMERS WHERE customer_id = $1", [customer_id]);
+  
+      res.status(200).json({ message: "Customer deleted successfully" });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: "Server error" });
+    }
+}

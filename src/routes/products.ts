@@ -2,7 +2,7 @@ import { Router } from "express";
 import {
   createProducts,
   getProducts,
-  editProduct,
+  editProduct, deleteProduct,
 } from "../controllers/productsController";
 
 const router = Router();
@@ -10,4 +10,5 @@ const router = Router();
 router.get("/", getProducts);
 router.post("/create", createProducts);
 router.patch("/edit/:invoice_id/:product_id", editProduct);
+router.delete("/delete/:invoice_id/:product_id", deleteProduct);
 export default router;

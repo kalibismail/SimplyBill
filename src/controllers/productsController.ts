@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const getProducts = (req: Request, res: Response) => {
   res.json({
@@ -44,6 +44,7 @@ export const createProducts = async (
     res.status(500).json({ error: "Server error" });
   }
 };
+
 export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { invoice_id, product_id } = req.params;
@@ -86,5 +87,36 @@ export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
     res
       .status(500)
       .json({ error: "An error occurred while editing the product" });
+  }
+};
+
+export const deleteProduct = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { invoice_id, product_id } = req.params;
+    const user_id = req.user?.userId;
+
+    if (!invoice_id || !product_id) {
+      res.status(400).json({ error: "Invoice ID and Product ID are required" });
+      return;
+    }
+
+    // Check if the product exists under the specified invoice
+    const productQuery = await pool.query(
+      "SELECT * FROM PRODUCTS WHERE id = $1 AND invoice_id = $2",
+      [product_id, invoice_id]
+    );
+
+    if (productQuery.rows.length === 0) {
+      res.status(404).json({ error: "Product not found in this invoice" });
+      return;
+    }
+
+    // Delete the product
+    await pool.query("DELETE FROM PRODUCTS WHERE id = $1 AND invoice_id = $2", [product_id, invoice_id]);
+
+    res.status(200).json({ message: "Product deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Server error" });
   }
 };
