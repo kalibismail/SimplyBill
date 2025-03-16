@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import pool from "../db";
-import { AuthenticatedRequest } from "./usersController";
 import { isValidABN } from "../helpers";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const getCustomer = (req: AuthenticatedRequest, res: Response) => {
   res.json({ id: 1, name: "Kalib", address: "unsw" });

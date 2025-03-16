@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
 import { customerIsValid, sellerIsValid } from "../helpers";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const getInvoices = (req: AuthenticatedRequest, res: Response) => {
   res.json({ id: 1, seller_id: 1234567891011, customer_id: 1 });

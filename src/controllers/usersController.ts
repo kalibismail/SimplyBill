@@ -2,6 +2,7 @@ import pool, { JWT_SECRET } from "../db";
 import bcrypt from "bcryptjs";
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { AuthenticatedRequest } from "../middleware/auth";
 
 export const registerUsers = async (req: Request, res: Response) => {
   try {
@@ -70,37 +71,32 @@ export const loginUsers = async (req: Request, res: Response) => {
   }
 };
 
-export interface AuthenticatedRequest extends Request {
-  user?: { userId: number };
-}
-
-
-
 
 export const deleteUser = async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { email } = req.body;
-  
-      if (!email) {
-        res.status(400).json({ error: "Missing email field"});
-        return;
-      }
-  
-      // Check if the seller exists
-      const userQuery = await pool.query(
-        "SELECT * FROM USERS WHERE email = $1", [email]);
-  
-      if (userQuery.rows.length === 0) {
-        res.status(404).json({ error: "User not found" });
-        return;
-      }
-  
-      // Delete seller
-      await pool.query("DELETE FROM USERS WHERE email = $1", [email]);
-  
-      res.status(200).json({ message: "User deleted successfully" });
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: "An error occured while deleting the user" });
+  try {
+    console.log("DEBUG: req.user =", req.user);
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(400).json({ error: "Invalid user ID" });
+      return;
     }
+
+    // Check if the seller exists
+    const userQuery = await pool.query(
+      "SELECT * FROM USERS WHERE user_id = $1", [userId]);
+
+    if (userQuery.rows.length === 0) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    // Delete seller
+    await pool.query("DELETE FROM USERS WHERE user_id = $1", [userId]);
+
+    res.status(200).json({ message: "User deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occured while deleting the user" });
+  }
 }
