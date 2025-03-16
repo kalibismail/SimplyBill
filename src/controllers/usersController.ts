@@ -73,7 +73,6 @@ export const loginUsers = async (req: Request, res: Response) => {
 
 export const deleteUser = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    console.log("DEBUG: req.user =", req.user);
     const userId = req.user?.userId;
 
     if (!userId) {
