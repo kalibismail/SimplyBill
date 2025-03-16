@@ -3,9 +3,7 @@ import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
 import { isValidABN } from "../helpers";
 
-// export const getSeller = (req: AuthenticatedRequest, res: Response) => {
-//   res.json({ abn: 1234567891011, name: "Kalib", address: "unsw" });
-// };
+
 
 export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -45,7 +43,7 @@ export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
 
     const seller = result.rows[0];
 
-    res.status(200).json({ sellerJsonString: JSON.stringify(seller) }); // ✅ No explicit return
+    res.status(200).json({ sellerJsonString: JSON.stringify(seller) });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "An error occurred while getting the seller" });
