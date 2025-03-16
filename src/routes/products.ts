@@ -6,5 +6,6 @@ const router = Router();
 router.get("/", getProducts);
 router.post("/create", createProducts);
 router.patch("/edit/:invoice_id/:product_id", editProduct);
-router.get("/products/:invoice_id", getProductsByInvoice);
+router.get("/:invoice_id", getProductsByInvoice);
+
 export default router;
