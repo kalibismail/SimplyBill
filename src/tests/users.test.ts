@@ -32,6 +32,10 @@ describe("POST /users/login ", () => {
   });
 
   it("should return a 200 status and a user token", async () => {
+
+    await request(app)
+    .post("/users/register")
+    .send({ email: "email@email.com", password: "password" });
     const response = await request(app)
       .post("/users/login")
       .send({ email: "email@email.com", password: "password" });
