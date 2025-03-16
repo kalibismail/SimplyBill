@@ -8,7 +8,7 @@ export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
     const { abn, name, address } = req.query;
     const userId = req.user?.userId;
 
-    // Ensure at least one parameter is provided
+    // Ensuring at least one parameter is provided
     if (!abn && (!name || !address)) {
       res.status(400).json({ error: "ABN or (name and address) is required" });
       return;
