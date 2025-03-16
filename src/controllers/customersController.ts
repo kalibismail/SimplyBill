@@ -3,8 +3,62 @@ import pool from "../db";
 import { isValidABN } from "../helpers";
 import { AuthenticatedRequest } from "../middleware/auth";
 
-export const getCustomer = (req: AuthenticatedRequest, res: Response) => {
-  res.json({ id: 1, name: "Kalib", address: "unsw" });
+export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { abn, name, address } = req.query;
+    const userId = req.user?.userId;
+
+    // Ensuring at least one parameter is provided
+    if (!abn && (!name || !address)) {
+      res.status(400).json({ error: "ABN or (name and address) is required" });
+      return;
+    }
+
+    let customerQuery: string = "";
+    let customerParams: any[] = [];
+
+    // If ABN is provided, validate format
+    if (abn) {
+      if (!isValidABN(String(abn))) {
+        res.status(400).json({ error: "Invalid ABN" });
+        return;
+      }
+      customerQuery = "SELECT * FROM CUSTOMERS WHERE abn = $1 AND user_id = $2";
+      customerParams = [abn, userId];
+    }
+    // If (name, address) is provided
+    else if (name && address) {
+      customerQuery = "SELECT * FROM CUSTOMERS WHERE name ILIKE $1 AND address ILIKE $2 AND user_id = $3";
+      customerParams = [name.toString(), address.toString(), userId];
+    }
+
+    // Ensure query is not empty before executing
+    if (!customerQuery) {
+      res.status(500).json({ error: "An error occurred while building the query" });
+      return;
+    }
+
+    // Query the database for the customer
+    const result = await pool.query(customerQuery, customerParams);
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "Customer not found" });
+      return;
+    }
+
+    const customer = result.rows[0];
+
+    res.status(200).json({
+      id: customer.id,
+      name: customer.name,
+      address: customer.address,
+      abn: customer.abn,
+    });
+
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "An error occurred while retrieving the customer" });
+  }
 };
 
 export const createCustomer = async (
@@ -37,7 +91,7 @@ export const createCustomer = async (
     );
     const { id } = customer.rows[0];
 
-    res.status(201).json({ customer_id: id, name, address, abn });
+    res.status(201).json({ id: id, name, address, abn });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Server error" });
@@ -89,32 +143,32 @@ export const editCustomer = async (
 
 
 export const deleteCustomer = async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { customer_id } = req.params;
-      const user_id = req.user?.userId;
-  
-      if (!customer_id) {
-        res.status(400).json({ error: "customer ID is required" });
-        return;
-      }
-  
-      // Check if the product exists under the specified invoice
-      const productQuery = await pool.query(
-        "SELECT * FROM CUSTOMERS WHERE customer_id = $1",
-        [customer_id]
-      );
-  
-      if (productQuery.rows.length === 0) {
-        res.status(404).json({ error: "Customer not found" });
-        return;
-      }
-  
-      // Delete the product
-      await pool.query("DELETE FROM CUSTOMERS WHERE customer_id = $1", [customer_id]);
-  
-      res.status(200).json({ message: "Customer deleted successfully" });
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: "Server error" });
+  try {
+    const { customer_id } = req.params;
+    const user_id = req.user?.userId;
+
+    if (!customer_id) {
+      res.status(400).json({ error: "customer ID is required" });
+      return;
     }
+
+    // Check if the product exists under the specified invoice
+    const productQuery = await pool.query(
+      "SELECT * FROM CUSTOMERS WHERE customer_id = $1",
+      [customer_id]
+    );
+
+    if (productQuery.rows.length === 0) {
+      res.status(404).json({ error: "Customer not found" });
+      return;
+    }
+
+    // Delete the product
+    await pool.query("DELETE FROM CUSTOMERS WHERE customer_id = $1", [customer_id]);
+
+    res.status(200).json({ message: "Customer deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Server error" });
+  }
 }

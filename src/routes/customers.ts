@@ -3,7 +3,7 @@ import {
   createCustomer,
   getCustomer,
   editCustomer,
-  deleteCustomer} from "../controllers/customersController";
+  deleteCustomer, } from "../controllers/customersController";
 
 const router = Router();
 

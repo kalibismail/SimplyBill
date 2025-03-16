@@ -26,7 +26,7 @@ describe("POST /customers/create ", () => {
       .set("Authorization", `Bearer ${token}`)
       .send({ name: "customer", address: "UNSW" });
     expect(response.status).toBe(201);
-    expect(response.body.customer_id).toBeDefined();
+    expect(response.body.id).toBeDefined();
   });
 
   it("should return a 201 status and a customers object with an abn input", async () => {
@@ -35,7 +35,7 @@ describe("POST /customers/create ", () => {
       .set("Authorization", `Bearer ${token}`)
       .send({ name: "customer", address: "UNSW", abn: 51824753556 });
     expect(response.status).toBe(201);
-    expect(response.body.customer_id).toBeDefined();
+    expect(response.body.id).toBeDefined();
   });
 
   it("should return a 400 status and a missing field error due to name", async () => {

@@ -27,7 +27,7 @@ describe("POST /sellers/create ", () => {
       .set("Authorization", `Bearer ${token}`)
       .send({ name: "seller", address: "UNSW", abn: 51824753556 });
     expect(response.status).toBe(201);
-    expect(response.body.seller_id).toBeDefined();
+    expect(response.body.id).toBeDefined();
   });
 
   it("should return a 400 status and a missing field error due to name", async () => {
