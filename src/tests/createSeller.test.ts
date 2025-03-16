@@ -7,10 +7,10 @@ describe("POST /sellers/create ", () => {
   beforeAll(async () => {
     await request(app)
       .post("/users/register")
-      .send({ email: "email@gmail.com", password: "password" });
+      .send({ email: "email3@gmail.com", password: "password" });
     const response = await request(app)
       .post("/users/login")
-      .send({ email: "email@gmail.com", password: "password" });
+      .send({ email: "email3@gmail.com", password: "password" });
     token = response.body.token;
   });
 

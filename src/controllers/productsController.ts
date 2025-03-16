@@ -208,7 +208,7 @@ export const getProductsByInvoice = async (req: AuthenticatedRequest, res: Respo
       rate: product.rate
     }));
 
-    res.status(200).json({ productArrayJsonString: JSON.stringify(products) });
+    res.status(200).json((products));
     return;
 
   } catch (e) {

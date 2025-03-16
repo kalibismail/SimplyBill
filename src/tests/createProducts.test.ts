@@ -4,46 +4,41 @@ import pool from "../db"
 
 describe("POST /products/create", () => {
   let token: string
-  let customer: any
-  let seller: any
-  let invoice_id: number
+  let customer: { id: number, name: string, address: string, abn?: number }
+  let seller: { id: number, name: string, address: string, abn: number }
+  let invoiceId: number
   beforeAll(async () => {
     await request(app)
       .post("/users/register")
-      .send({ email: "email@gmail.com", password: "password" });
+      .send({ email: "email2@gmail.com", password: "password" });
     const user = await request(app)
       .post("/users/login")
-      .send({ email: "email@gmail.com", password: "password" });
-
+      .send({ email: "email2@gmail.com", password: "password" });
     token = user.body.token;
-    const sellers = await pool.query("SELECT * FROM SELLERS WHERE name = $1 AND address = $2 AND abn = $3", ["seller", "UNSW", 51824753556])
-    if (sellers.rows.length === 0) {
-      seller = (await request(app)
-        .post("/sellers/create")
-        .set("Authorization", `Bearer ${token}`)
-        .send({ name: "seller", address: "UNSW", abn: 51824753556 })).body;
-    } else {
-      seller = sellers.rows[0]
-    }
-    const customers = await pool.query("SELECT * FROM CUSTOMERS WHERE name = $1 AND address = $2 AND abn = $3", ["customer", "UNSW", 51824753556])
-    if (customers.rows.length === 0) {
-      customer = (await request(app)
-        .post("/customers/create")
-        .set("Authorization", `Bearer ${token}`)
-        .send({ name: "customer", address: "UNSW", abn: 51824753556 })).body;
-    } else {
-      customer = customers.rows[0]
-    }
-
-    invoice_id = (await request(app).post("/invoices/create")
+    seller = (await request(app)
+      .post("/sellers/create")
       .set("Authorization", `Bearer ${token}`)
-      .send({ seller, customer })).body.invoice_id
+      .send({ name: "seller1", address: "UNSW", abn: 51824753556 })).body;
+    customer = (await request(app)
+      .post("/customers/create")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ name: "customer1", address: "UNSW", abn: 51824753556 })).body;
+    const invoiceQuery = await request(app).post("/invoices/create")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ seller, customer })
+    invoiceId = (invoiceQuery).body.invoice_id
+  })
+
+  afterAll(async () => {
+    await pool.query("DELETE FROM INVOICES WHERE id = $1", [invoiceId])
+    await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customer.id]);
+    await pool.query("DELETE FROM SELLERS WHERE id = $1", [seller.id]);
   })
   it("should return a 201 status and a products object", async () => {
     const response = await request(app)
       .post("/products/create")
       .set('Authorization', `Bearer ${token}`)
-      .send({ invoice_id: invoice_id, description: "PVC PIPE", rate: 15, quantity: 3 })
+      .send({ invoice_id: invoiceId, description: "PVC PIPE", rate: 15, quantity: 3 })
     expect(response.status).toBe(201)
     expect(response.body.product_id).toBeDefined()
     expect(response.body.invoice_id).toBeDefined()
@@ -65,7 +60,7 @@ describe("POST /products/create", () => {
     const response = await request(app)
       .post("/products/create")
       .set('Authorization', `Bearer ${token}`)
-      .send({ invoice_id: invoice_id, rate: 15, quantity: 3 })
+      .send({ invoice_id: invoiceId, rate: 15, quantity: 3 })
     expect(response.status).toBe(400)
     expect(response.body.error).toBeDefined()
   })
@@ -74,7 +69,7 @@ describe("POST /products/create", () => {
     const response = await request(app)
       .post("/products/create")
       .set('Authorization', `Bearer ${token}`)
-      .send({ invoice_id: invoice_id, description: "PVC PIPE", quantity: 3 })
+      .send({ invoice_id: invoiceId, description: "PVC PIPE", quantity: 3 })
     expect(response.status).toBe(400)
     expect(response.body.error).toBeDefined()
   })
@@ -83,7 +78,7 @@ describe("POST /products/create", () => {
     const response = await request(app)
       .post("/products/create")
       .set('Authorization', `Bearer ${token}`)
-      .send({ invoice_id: invoice_id, description: "PVC PIPE", rate: 15 })
+      .send({ invoice_id: invoiceId, description: "PVC PIPE", rate: 15 })
     expect(response.status).toBe(400)
     expect(response.body.error).toBeDefined()
   })

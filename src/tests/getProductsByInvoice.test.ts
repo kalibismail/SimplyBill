@@ -9,43 +9,26 @@ describe("GET /invoice-products", () => {
   let token: string;
   let invoiceId: number;
   let productIds: number[] = [];
+  let seller: { id: number, name: string, address: string, abn: number }
+  let customer: { id: number, name: string, address: string, abn?: number }
 
   beforeAll(async () => {
-    console.log("Clearing database before test...");
-    await pool.query("DELETE FROM PRODUCTS");
-    await pool.query("DELETE FROM INVOICES");
-    await pool.query("DELETE FROM CUSTOMERS");
-    await pool.query("DELETE FROM SELLERS");
-    await pool.query("DELETE FROM USERS");
-
-    console.log("Database cleared.");
-
     await registerUser("seller@example.com", "password");
     token = await loginUser("seller@example.com", "password");
-
-    const sellerId = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", "51824753556");
-
-    const customerId = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", "91841570529");
-
-    invoiceId = await createInvoice(token, sellerId, customerId);
-    console.log("Invoice created successfully with ID:", invoiceId);
-
+    seller = await createSeller(token, "Test Seller Pty Ltd", "123 Seller St", 51824753556);
+    customer = await createCustomer(token, "Test Customer Pty Ltd", "456 Customer St", 91841570529);
+    invoiceId = await createInvoice(token, seller, customer);
     productIds.push(await createProduct(token, invoiceId, "Laptop", 1, 1200));
     productIds.push(await createProduct(token, invoiceId, "Mouse", 2, 20));
     productIds.push(await createProduct(token, invoiceId, "Keyboard", 1, 50));
-
-    console.log("Products created successfully with IDs:", productIds);
   });
 
   afterAll(async () => {
-    console.log("Clearing database after all tests...");
-    await pool.query("DELETE FROM PRODUCTS");
-    await pool.query("DELETE FROM INVOICES");
-    await pool.query("DELETE FROM CUSTOMERS");
-    await pool.query("DELETE FROM SELLERS");
-    await pool.query("DELETE FROM USERS");
+    // await pool.query("DELETE FROM PRODUCTS");
+    await pool.query("DELETE FROM INVOICES WHERE id = $1", [invoiceId]);
+    await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customer.id]);
+    await pool.query("DELETE FROM SELLERS WHERE id = $1", [seller.id]);
     await pool.end();
-    console.log("Database cleared and connection closed.");
   });
 
   it("should return a 400 status due to missing parameters", async () => {
@@ -85,20 +68,16 @@ describe("GET /invoice-products", () => {
       .query({ invoice_id: invoiceId });
 
     expect(response.status).toBe(200);
-    expect(response.body.productArrayJsonString).toBeDefined();
+    expect(response.body.length).toBe(3);
 
-    const products = JSON.parse(response.body.productArrayJsonString);
-
-    expect(products.length).toBe(3);
-
-    expect(products[0].invoice_id).toBe(invoiceId);
-    expect(products[1].invoice_id).toBe(invoiceId);
-    expect(products[2].invoice_id).toBe(invoiceId);
+    expect(response.body[0].invoice_id).toBe(invoiceId);
+    expect(response.body[1].invoice_id).toBe(invoiceId);
+    expect(response.body[2].invoice_id).toBe(invoiceId);
   });
 
   it("should return a 401 status if no authentication token is provided", async () => {
     const response = await request(app)
-    .get("/products/:invoice_id")
+      .get("/products/:invoice_id")
       .query({ invoice_id: invoiceId });
 
     expect(response.status).toBe(401);
