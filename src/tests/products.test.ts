@@ -17,21 +17,34 @@ jest.mock("../middleware/auth", () => ({
 }));
 
 describe("DELETE /delete/:invoice_id/:product_id", () => {
+  const mockInvoiceId = "123";
+  const mockProductId = "123";
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it("should return 200 when a product is successfully deleted", async () => {
     (pool.query as jest.Mock)
-      .mockResolvedValueOnce({ rows: [{ id: "1", invoice_id: "10" }] }) // Mock SELECT
+      .mockResolvedValueOnce({ rows: [{ id: mockProductId, invoice_id: mockInvoiceId }] }) // Mock SELECT
       .mockResolvedValueOnce({}); // Mock DELETE
 
     const response = await request(app)
-      .delete("/products/delete/10/1")
+      .delete(`/products/delete/${mockInvoiceId}/${mockProductId}`)
       .set("Authorization", "Bearer mockToken");
 
     expect(response.status).toBe(200);
     expect(response.body.message).toBe("Product deleted successfully");
+
+    expect(pool.query).toHaveBeenCalledWith(
+      "DELETE FROM PRODUCTS WHERE id = $1 AND invoice_id = $2",
+      [mockInvoiceId, mockProductId]
+    );
+
+    expect(pool.query).toHaveBeenCalledWith(
+      "SELECT * FROM PRODUCTS WHERE id = $1 AND invoice_id = $2",
+      [mockInvoiceId, mockProductId]
+    );
   });
 
   it("should return 404 if the product does not exist", async () => {
