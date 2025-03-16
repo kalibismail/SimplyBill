@@ -35,8 +35,51 @@ describe("POST /invoices/create", () => {
   })
 
   it("should return a 201 status and an invoices object", async () => {
-    console.log(seller)
-    console.log(customer)
-    console.log(token)
+    const response = await request(app)
+      .post("/invoices/create")
+      .set('Authorization', `Bearer ${token}`)
+      .send({ seller, customer })
+    expect(response.status).toBe(201)
+    expect(response.body.invoice_id).toBeDefined()
+    expect(response.body.sellerDetails).toBeDefined()
+    expect(response.body.customerDetails).toBeDefined()
+  })
+
+  it("should return a 400 status and an error message due to missing customer", async () => {
+    const response = await request(app)
+      .post("/invoices/create")
+      .set('Authorization', `Bearer ${token}`)
+      .send({ seller, })
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBeDefined()
+  })
+
+  it("should return a 400 status and an error message due to missing seller", async () => {
+    const response = await request(app)
+      .post("/invoices/create")
+      .set('Authorization', `Bearer ${token}`)
+      .send({ customer })
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBeDefined()
+  })
+
+  it("should return a 400 status and an error message due to invalid seller", async () => {
+    const invalidSeller = { ...seller, name: "customer" }
+    const response = await request(app)
+      .post("/invoices/create")
+      .set('Authorization', `Bearer ${token}`)
+      .send({ invalidSeller, customer })
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBeDefined()
+  })
+
+  it("should return a 400 status and an error message due to invalid Customer", async () => {
+    const invalidCustomer = { ...customer, name: "seller" }
+    const response = await request(app)
+      .post("/invoices/create")
+      .set('Authorization', `Bearer ${token}`)
+      .send({ invalidCustomer, customer })
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBeDefined()
   })
 })

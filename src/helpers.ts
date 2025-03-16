@@ -17,7 +17,7 @@ export const isValidABN = (abn: string) => {
 };
 
 export const sellerIsValid = async (seller: {
-  seller_id?: number;
+  id?: number;
   name?: string;
   abn?: number;
   address?: string;
@@ -25,7 +25,7 @@ export const sellerIsValid = async (seller: {
 }): Promise<boolean> => {
   if (
     !seller ||
-    !seller.seller_id ||
+    !seller.id ||
     !seller.abn ||
     !seller.name ||
     !seller.address ||
@@ -34,14 +34,14 @@ export const sellerIsValid = async (seller: {
     return false;
   }
   const sellerQuery = await pool.query("SELECT * FROM SELLERS WHERE id = $1", [
-    seller.seller_id,
+    seller.id,
   ]);
   if (sellerQuery.rows.length === 0) {
     return false;
   }
   const storedSeller = sellerQuery.rows[0];
   if (
-    Number(storedSeller.abn) !== seller.abn ||
+    storedSeller.abn !== seller.abn ||
     storedSeller.user_id !== seller.user_id ||
     storedSeller.name !== seller.name ||
     storedSeller.address !== seller.address
@@ -52,7 +52,7 @@ export const sellerIsValid = async (seller: {
 };
 
 export const customerIsValid = async (customer: {
-  customer_id?: number;
+  id?: number;
   name?: string;
   abn?: number;
   address?: string;
@@ -60,7 +60,7 @@ export const customerIsValid = async (customer: {
 }): Promise<boolean> => {
   if (
     !customer ||
-    !customer.customer_id ||
+    !customer.id ||
     !customer.name ||
     !customer.address ||
     !customer.user_id
@@ -69,7 +69,7 @@ export const customerIsValid = async (customer: {
   }
   const customerQuery = await pool.query(
     "SELECT * FROM CUSTOMERS WHERE id = $1",
-    [customer.customer_id]
+    [customer.id]
   );
   if (customerQuery.rows.length === 0) {
     return false;
@@ -83,7 +83,7 @@ export const customerIsValid = async (customer: {
   } else if (
     storedCustomer.abn &&
     customer.abn &&
-    Number(storedCustomer.abn) !== customer.abn
+    storedCustomer.abn !== customer.abn
   ) {
     return false;
   } else if (
