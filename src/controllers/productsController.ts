@@ -39,13 +39,11 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response) => {
     const product = result.rows[0];
 
     res.status(200).json({
-      productJsonString: JSON.stringify({
-        invoice_id: product.invoice_id,
-        product_id: product.product_id,
-        description: product.description,
-        quantity: product.quantity,
-        rate: product.rate,
-      }),
+      invoice_id: product.invoice_id,
+      product_id: product.product_id,
+      description: product.description,
+      quantity: product.quantity,
+      rate: product.rate,
     });
     return;
 

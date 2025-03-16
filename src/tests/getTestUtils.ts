@@ -104,15 +104,10 @@ export const createProduct = async (
   quantity: number,
   rate: number
 ) => {
-  console.log("Creating product...");
-
   const response = await request(app)
     .post("/products/create")
     .set("Authorization", `Bearer ${token}`)
     .send({ invoice_id: invoiceId, description, quantity, rate });
-
-  console.log("createProduct - Response Status:", response.status);
-  console.log("createProduct - Response Body:", response.body);
 
   if (response.status !== 201) {
     throw new Error(`Product creation failed: ${response.body.error}`);
