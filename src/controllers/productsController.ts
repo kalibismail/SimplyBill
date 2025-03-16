@@ -2,20 +2,11 @@ import { Request, Response } from "express";
 import { AuthenticatedRequest } from "./usersController";
 import pool from "../db";
 
-// export const getProducts = (req: Request, res: Response) => {
-//   res.json({
-//     id: 1,
-//     invoice_id: 1,
-//     description: "PVC Pipe",
-//     rate: 20,
-//     quantity: 2,
-//   });
-// };
 
 
 export const getProducts = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { invoice_id, product_id } = req.params;
+    const { invoice_id, product_id } = req.query;
     const userId = req.user?.userId;
 
     // Validate invoice_id and product_id
@@ -142,7 +133,7 @@ export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
 
 export const getProductsByInvoice = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { invoice_id } = req.params;
+    const { invoice_id } = req.query;
     const userId = req.user?.userId;
 
     // Validate invoice_id
