@@ -1,7 +1,5 @@
-// db.js (or db.ts)
 import { configDotenv } from "dotenv";
 import { Pool } from "pg";
-// Centralized pool configuration
 
 configDotenv();
 
@@ -15,5 +13,4 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 });
 
-// Export the pool instance
 export default pool;
