@@ -7,11 +7,9 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
   try {
     const { invoice_id } = req.params;
     const userId = req.user?.userId;
-    console.log("Fetching invoice details...");
     const invoiceQuery = await pool.query("SELECT * FROM INVOICES WHERE id = $1", [invoice_id]);
 
     if (invoiceQuery.rows.length === 0) {
-      console.log("Invoice not found in database.");
       res.status(400).json({ error: "Invalid invoice ID" });
       return;
     }
@@ -27,24 +25,20 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     }
     const sellerQuery = await pool.query("SELECT * FROM SELLERS WHERE id = $1", [invoice.seller_id]);
     if (sellerQuery.rows.length === 0) {
-      console.log("Seller not found in database.");
       res.status(400).json({ error: "Seller not found" });
       return;
     }
     const seller = sellerQuery.rows[0];
     const customerQuery = await pool.query("SELECT * FROM CUSTOMERS WHERE id = $1", [invoice.customer_id]);
     if (customerQuery.rows.length === 0) {
-      console.log("Customer not found in database.");
       res.status(400).json({ error: "Customer not found" });
       return;
     }
     const customer = customerQuery.rows[0];
     const products = (await pool.query("SELECT * FROM PRODUCTS WHERE invoice_id = $1", [invoice.id])).rows
-    console.log(products)
     const totalAmount = products.reduce((sum, p) => sum + p.rate * p.quantity, 0);
     const taxAmount = totalAmount * 0.1;
     // Build UBL XML using xmlbuilder2 (WITHOUT TIME)
-    console.log("Generating UBL XML...");
     const xmlInvoice = create({ version: "1.0", encoding: "UTF-8" })
       .ele("Invoice", { xmlns: "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" })
       .ele("cbc:ID").txt(invoice_id).up()
@@ -90,8 +84,6 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     });
 
     const invoiceUBLString = xmlInvoice.end({ prettyPrint: true });
-
-    console.log("Successfully generated UBL XML:\n", invoiceUBLString);
 
     res.status(200).json({ invoiceUBLString });
   } catch (e) {
