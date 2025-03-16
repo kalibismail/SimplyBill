@@ -23,6 +23,11 @@ export const createProducts = async (
       res.status(400).json({ error: "Invalid fields" });
       return;
     }
+    const invoiceQuery = await pool.query("SELECT * FROM INVOICES WHERE id = $1", [invoice_id])
+    if (invoiceQuery.rows.length === 0) {
+      res.status(400).json({ error: "Invalid invoice_id" });
+      return
+    }
     const productsQuery = await pool.query(
       "SELECT * FROM PRODUCTS WHERE invoice_id = $1",
       [invoice_id]
