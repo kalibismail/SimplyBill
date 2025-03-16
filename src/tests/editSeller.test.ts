@@ -18,7 +18,6 @@ describe("PATCH /seller/:{seller_id}", () => {
   })
 
   it("should return a 200 status and an updated version of the seller", async () => {
-    console.log(seller)
     const response = await request(app)
       .patch(`/sellers/edit/${seller.id}`)
       .set('Authorization', `Bearer ${token}`)
