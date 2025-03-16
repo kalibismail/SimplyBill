@@ -41,7 +41,7 @@ export const sellerIsValid = async (seller: {
   }
   const storedSeller = sellerQuery.rows[0];
   if (
-    Number(storedSeller.abn) !== seller.abn ||
+    Number(storedSeller.abn) !== Number(seller.abn) ||
     storedSeller.user_id !== seller.user_id ||
     storedSeller.name !== seller.name ||
     storedSeller.address !== seller.address
@@ -83,7 +83,7 @@ export const customerIsValid = async (customer: {
   } else if (
     storedCustomer.abn &&
     customer.abn &&
-    Number(storedCustomer.abn) !== customer.abn
+    Number(storedCustomer.abn) !== Number(customer.abn)
   ) {
     return false;
   } else if (
