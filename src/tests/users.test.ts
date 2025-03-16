@@ -56,9 +56,10 @@ describe("DELETE /users/delete ", () => {
   });
 
   it("should return a 200 status", async () => {
-    const response1 = await request(app)
+    const registerResponse = await request(app)
       .post("/users/register")
       .send({ email: "email@email.com", password: "password" });
+    console.log(registerResponse)
     const response = await request(app)
       .delete("/users/delete")
       .send({ email: "email@email.com" });

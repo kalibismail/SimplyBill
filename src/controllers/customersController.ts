@@ -63,3 +63,7 @@ export const editCustomer = async (req: AuthenticatedRequest, res: Response) => 
     return
   }
 };
+
+export const deleteCustomer = async (req: AuthenticatedRequest, res: Response) => {
+    
+}

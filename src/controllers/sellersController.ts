@@ -70,3 +70,34 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
     res.status(500).json({ error: "An error occurred while editing the seller" });
   }
 };
+
+export const deleteSeller = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { abn } = req.params;
+      const userId = req.user?.userId;
+  
+      if (!abn) {
+        res.status(404).json({ error: "Seller with ABN does not exist"});
+        return;
+      }
+  
+      // Check if the seller exists
+      const sellerQuery = await pool.query(
+        "SELECT * FROM SELLERS WHERE abn = $1 AND user_id = $2",
+        [abn, userId]
+      );
+  
+      if (sellerQuery.rows.length === 0) {
+        res.status(404).json({ error: "Seller not found" });
+        return;
+      }
+  
+      // Delete seller
+      await pool.query("DELETE FROM SELLERS WHERE abn = $1 AND user_id = $2", [abn, userId]);
+  
+      res.status(200).json({ message: "Seller deleted successfully" });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: "An error occured while deleting the seller" });
+    }
+}
