@@ -1,5 +1,6 @@
 openapi: 3.0.3
 info:
+  version: "1.0"
   title: Error404 Invoice API
   description: |-
     description
@@ -24,24 +25,19 @@ paths:
         - sellers
       summary: Retreives JSON of seller
       description: Retrieves the JSON string of an already created seller via the abn
-      requestBody:
-        description: Create a new pet in the store
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - companyName
-              - address
-              - abn
-              properties:
-                companyName:
-                  type: string
-                address:
-                  type: string
-                abn:
-                  type: number
+      parameters:
+      - name: abn
+        in: query
         required: true
+        schema:
+          type: number
+        description: Australian Business Number (ABN) of the seller
+      - name: name
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Name of the company
       responses:
         '200':
           description: Successful operation
@@ -50,7 +46,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  companyName:
+                  name:
                     type: string
                   addres:
                     type: string
@@ -74,11 +70,11 @@ paths:
             schema:
               type: object
               required:
-              - companyName
+              - name
               - address
               - abn
               properties:
-                companyName:
+                name:
                   type: string
                 address:
                   type: string
@@ -93,18 +89,18 @@ paths:
               schema:
                 type: object
                 required:
-                - companyName
+                - name
                 - address
                 - abn
                 properties:
-                  companyName:
+                  name:
                     type: string
                   address:
                     type: string
                   abn:
                     type: number         
-        '409':
-          description: Seller with (name, address, abn) tuple already exists
+        '404':
+          description: Seller not found
         '400':
           description: field is invalid (could be no name or invalid abn or invalid address)
         '500':
@@ -116,24 +112,26 @@ paths:
       summary: Edits a saved sellers details
       description: Edits a saved sellers details
       parameters:
-        - name: companyName
-          in: query
-          description: Name of the company
-          required: true
-          schema:
-            type: string
-        - name: address
-          in: query
-          description: Address of the compnay
-          required: true
-          schema:
-            type: string
         - name: abn
-          in: query
-          description: abn of the compnay
+          in: path
+          description: Australian Business Number (ABN) of the seller
           required: true
           schema:
-            type: number
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - address
+              properties:
+                name:
+                  type: string
+                address:
+                  type: string
       responses:
         '200':
           description: successful operation
@@ -154,6 +152,8 @@ paths:
                     type: number   
         '404':
           description: Seller not found
+        '400':
+          description: Missing, name, address, or abn field
         '500':
           description: Internal Server Error
   /sellers/delete/{abn}:
@@ -432,6 +432,23 @@ paths:
           description: Unique identifier for the product
           schema:
             type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - description
+                - rate
+                - quantity
+              properties:
+                description:
+                  type: string
+                rate:
+                  type: number
+                quanity:
+                  type: number
       responses:
         '200':
           description: Product successfully edited
@@ -595,44 +612,42 @@ paths:
       description: |
         Creates a validated JSON string representation of an invoice using the provided seller and customer information.
         If the API calls for creating the seller or customer were not used, but the format is correct, they will be automatically added to the database.
-      parameters:
-        - name: seller
-          in: body
-          required: true
-          description: The seller details, formatted as returned from the create seller API call.
-          schema:
-            type: object
-            properties:
-              companyName:
-                type: string
-              address:
-                type: string
-              abn:
-                type: integer
-            required:
-              - companyName
-              - address
-              - abn
-        - name: customer
-          in: body
-          required: true
-          description: The customer details, formatted as returned from the create customer API call.
-          schema:
-            type: object
-            properties:
-              customer_id:
-                type: integer
-              companyName:
-                type: string
-              address:
-                type: string
-              abn:
-                type: integer
-            required:
-              - customer_id
-              - companyName
-              - address
-              - abn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seller:
+                  type: object
+                  properties:
+                    companyName:
+                      type: string
+                    address:
+                      type: string
+                    abn:
+                      type: integer
+                  required:
+                    - companyName
+                    - address
+                    - abn
+                customer:
+                  type: object
+                  properties:
+                    customer_id:
+                      type: integer
+                    companyName:
+                      type: string
+                    address:
+                      type: string
+                    abn:
+                      type: integer
+                  required:
+                    - customer_id
+                    - companyName
+                    - address
+                    - abn
       responses:
         '201':
           description: Invoice successfully created
@@ -679,7 +694,7 @@ paths:
         '400':
           description: Bad request due to invalid seller or customer format
         '500':
-          description: Internal server error while creating the invoice          
+          description: Internal server error while creating the invoice
   /invoices/edit/{invoice_id}:
     patch:
       tags:
@@ -694,43 +709,42 @@ paths:
           description: Unique identifier for the invoice
           schema:
             type: integer
-        - name: seller
-          in: body
-          required: true
-          description: The seller details, formatted as returned from the create seller API call.
-          schema:
-            type: object
-            properties:
-              companyName:
-                type: string
-              address:
-                type: string
-              abn:
-                type: integer
-            required:
-              - companyName
-              - address
-              - abn
-        - name: customer
-          in: body
-          required: true
-          description: The customer details, formatted as returned from the create customer API call.
-          schema:
-            type: object
-            properties:
-              customer_id:
-                type: integer
-              companyName:
-                type: string
-              address:
-                type: string
-              abn:
-                type: integer
-            required:
-              - customer_id
-              - companyName
-              - address
-              - abn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seller:
+                  type: object
+                  properties:
+                    companyName:
+                      type: string
+                    address:
+                      type: string
+                    abn:
+                      type: integer
+                  required:
+                    - companyName
+                    - address
+                    - abn
+                customer:
+                  type: object
+                  properties:
+                    customer_id:
+                      type: integer
+                    companyName:
+                      type: string
+                    address:
+                      type: string
+                    abn:
+                      type: integer
+                  required:
+                    - customer_id
+                    - companyName
+                    - address
+                    - abn
       responses:
         '200':
           description: Invoice successfully edited
@@ -779,7 +793,7 @@ paths:
         '404':
           description: Invoice has not been created in the SQL database, cannot retrieve other info
         '500':
-          description: Internal server error while editing the invoice        
+          description: Internal server error while editing the invoice
   /invoices/delete/{invoice_id}:
     delete:
       tags:
@@ -904,20 +918,21 @@ paths:
       - users
       summary: Registers a new user
       description: |
-        Registers a new user with the provided `username`, `email`, and `password`. The user data will be saved in the database.
-      parameters:
-        - name: email
-          in: body
-          required: true
-          description: The email of the new user
-          schema:
-            type: string
-        - name: password
-          in: body
-          required: true
-          description: The password of the new user
-          schema:
-            type: string
+        Registers a new user with the provided `email` and `password`. The user data will be saved in the database.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required:
+                - email
+                - password
       responses:
         '201':
           description: User successfully registered
@@ -930,7 +945,7 @@ paths:
                     type: string
                     example: 'User successfully registered'
         '400':
-          description: Bad request due to invalid username, email, or password
+          description: Bad request due to invalid email or password
         '500':
           description: Internal server error during user registration
   /users/login:
@@ -939,20 +954,21 @@ paths:
       - users
       summary: Logs in an existing user
       description: |
-        Logs in an existing user with the provided `username` and `password`. If the credentials are valid, a session or token will be generated.
-      parameters:
-        - name: email
-          in: body
-          required: true
-          description: The email of the user
-          schema:
-            type: string
-        - name: password
-          in: body
-          required: true
-          description: The password of the user
-          schema:
-            type: string
+        Logs in an existing user with the provided `email` and `password`. If the credentials are valid, a session or token will be generated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required:
+                - email
+                - password
       responses:
         '200':
           description: User successfully logged in
@@ -966,9 +982,8 @@ paths:
                     example: 'User successfully logged in'
                   token:
                     type: string
-                    example: 'your-auth-token-here'
         '400':
-          description: Bad request due to invalid username or password
+          description: Bad request due to invalid email or password
         '500':
           description: Internal server error during user login
   /users/delete:
@@ -978,19 +993,6 @@ paths:
       summary: Deletes a user account
       description: |
         Deletes a user account using the provided `username` and `password`. The user will be removed from the database.
-      parameters:
-        - name: email
-          in: body
-          required: true
-          description: The email of the user to delete
-          schema:
-            type: string
-        - name: password
-          in: body
-          required: true
-          description: The password of the user to authenticate the deletion request
-          schema:
-            type: string
       responses:
         '200':
           description: User successfully deleted
