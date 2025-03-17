@@ -89,12 +89,11 @@ export const createSeller = async (
 };
 export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { abn } = req.params;
-    const { name, address } = req.body;
+    const { id } = req.params;
+    const { name, address, abn } = req.body;
     const userId = req.user?.userId;
-
-    if (!name || !address || !abn) {
-      res.status(400).json({ error: "Missing name, address, or abn field" });
+    if (!name || !address || !abn || !id) {
+      res.status(400).json({ error: "Missing name, address, id, or abn field" });
       return;
     } else if (!isValidABN(String(abn))) {
       res.status(400).json({ error: "Invalid ABN" });
@@ -103,8 +102,8 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
 
     // Check if the seller exists
     const sellerQuery = await pool.query(
-      "SELECT * FROM SELLERS WHERE abn = $1 AND user_id = $2",
-      [abn, userId]
+      "SELECT * FROM SELLERS WHERE id = $1 AND user_id = $2",
+      [id, userId]
     );
 
     if (sellerQuery.rows.length === 0) {
@@ -114,13 +113,13 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
 
     // Update the seller's details
     const updatedSeller = await pool.query(
-      "UPDATE SELLERS SET name = $1, address = $2 WHERE abn = $3 AND user_id = $4 RETURNING abn, name, address",
-      [name, address, abn, userId]
+      "UPDATE SELLERS SET name = $1, address = $2, abn = $3 WHERE id = $4 AND user_id = $5 RETURNING abn, name, address",
+      [name, address, abn, id, userId]
     );
 
     res
       .status(200)
-      .json({ sellerJsonString: JSON.stringify(updatedSeller.rows[0]) });
+      .json(updatedSeller.rows[0]);
   } catch (e) {
     console.error(e);
     res

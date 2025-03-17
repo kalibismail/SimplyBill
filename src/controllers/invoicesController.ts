@@ -110,15 +110,29 @@ export const editInvoice = async (req: AuthenticatedRequest, res: Response) => {
     const { invoice_id } = req.params;
     const { seller, customer } = req.body;
     const userId = req.user?.userId;
-
-    if (!invoice_id) {
-      res.status(400).json({ error: "Invoice ID is required" });
+    const sellerQuery = await pool.query("SELECT * FROM SELLERS WHERE id = $1", [
+      seller.id,
+    ]);
+    if (
+      !seller ||
+      !seller.id ||
+      !seller.abn ||
+      !seller.name ||
+      !seller.address ||
+      sellerQuery.rows.length === 0
+    ) {
+      res.status(400).json({ error: "Invalid fields" });
       return;
     }
-
+    const customerQuery = await pool.query("SELECT * FROM CUSTOMERS WHERE id = $1", [
+      customer.id,
+    ]);
     if (
-      !(await sellerIsValid({ ...seller, user_id: userId })) ||
-      !(await customerIsValid({ ...customer, user_id: userId }))
+      !customer ||
+      !customer.id ||
+      !customer.name ||
+      !customer.address ||
+      customerQuery.rows.length === 0
     ) {
       res.status(400).json({ error: "Invalid fields" });
       return;

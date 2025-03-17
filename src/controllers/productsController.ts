@@ -120,13 +120,11 @@ export const editProduct = async (req: AuthenticatedRequest, res: Response) => {
     );
 
     res.status(200).json({
-      productJsonString: JSON.stringify({
-        invoice_id,
-        product_id,
-        description,
-        rate,
-        quantity,
-      }),
+      invoice_id,
+      product_id,
+      description,
+      rate,
+      quantity,
     });
   } catch (e) {
     console.error(e);
