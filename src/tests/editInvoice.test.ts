@@ -39,7 +39,6 @@ describe("PATCH /invoices/edit/:id", () => {
   afterAll(async () => {
     await pool.query("DELETE FROM SELLERS WHERE id = $1", [seller.id]);
     await pool.query("DELETE FROM CUSTOMERS WHERE id = $1", [customer.id]);
-    await pool.query("DELETE FROM INVOICES WHERE id = $1", [invoice.invoice_id]);
   })
 
   it("should return 200 code and invoice object", async () => {

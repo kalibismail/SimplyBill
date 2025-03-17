@@ -7,7 +7,22 @@ describe("GET /invoices/:{invoice_id}/generate", () => {
   let token: string
   let customer: { id: number, name: string, address: string, abn?: number };
   let seller: { id: number, name: string, address: string, abn: number };
-  let invoice: any
+  let invoice: {
+    invoice_id: number,
+    sellerDetails:
+    {
+      id: number,
+      name: string,
+      address: string,
+      abn: number
+    },
+    customerDetails: {
+      id: number,
+      name: string,
+      address: string,
+      abn: number
+    }
+  }
   beforeAll(async () => {
     await request(app).post("/users/register").send({ email: "abc@def.ghi", password: "password" })
     const user = await request(app).post("/users/login").send({ email: "abc@def.ghi", password: "password" })
