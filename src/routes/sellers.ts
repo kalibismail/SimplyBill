@@ -2,13 +2,22 @@ import { Router } from "express";
 import {
   createSeller,
   getSeller,
-  editSeller, deleteSeller,
+  editSeller,
+  deleteSeller,
+  getSellerLogo,
+  uploadSellerLogo,
 } from "../controllers/sellersController";
+import multer from "multer";
+
+const upload = multer();
 
 const router = Router();
 
 router.get("/", getSeller);
 router.post("/create", createSeller);
-router.patch("/edit/:id", editSeller); // Add this line for editing seller
+router.patch("/edit/:id", editSeller);
 router.delete("/delete/:abn", deleteSeller);
+router.post("/logo", upload.single("logo"), uploadSellerLogo);
+router.get("/logo", getSellerLogo);
+
 export default router;
