@@ -161,7 +161,7 @@ export const deleteSeller = async (req: AuthenticatedRequest, res: Response) => 
 
 export const uploadSellerLogo = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { seller_id } = req.query;
+    const { seller_id } = req.body;
     const user_id = req.user?.userId;
     const file = req.file;
 
