@@ -40,3 +40,11 @@ CREATE TABLE PRODUCTS (
   quantity INTEGER NOT NULL,
   primary key(invoice_id, id)
 );
+
+CREATE TABLE LOGOS (
+    id SERIAL PRIMARY KEY,
+    seller_id INTEGER REFERENCES SELLERS(id) ON DELETE CASCADE,
+    image BYTEA NOT NULL,
+    mime_type TEXT NOT NULL,
+    UNIQUE (seller_id)
+);
