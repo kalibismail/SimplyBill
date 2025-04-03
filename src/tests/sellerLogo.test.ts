@@ -25,10 +25,11 @@ describe("Seller Logo Upload & Retrieval", () => {
       .post(`/sellers/logo`)
       .query({ seller_id: sellerId })
       .set("Authorization", `Bearer ${token}`)
-      .attach("logo", Buffer.from("test-image-content"), {
+      .attach("logo", Buffer.from([0x89, 0x50, 0x4E, 0x47]), {
         filename: "logo.png",
         contentType: "image/png"
       });
+
 
     expect(response.status).toBe(200);
     expect(response.body.message).toBe("Logo uploaded successfully");
