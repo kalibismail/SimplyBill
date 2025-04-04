@@ -158,3 +158,88 @@ export const deleteSeller = async (req: AuthenticatedRequest, res: Response) => 
     res.status(500).json({ error: "An error occured while deleting the seller" });
   }
 }
+
+export const uploadSellerLogo = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { seller_id } = req.body;
+    const user_id = req.user?.userId;
+    const file = req.file;
+
+    if (!seller_id) {
+      res.status(400).json({ error: "Missing seller_id" });
+      return;
+    }
+
+    if (!file) {
+      res.status(400).json({ error: "No file uploaded" });
+      return;
+    }
+
+    if (file.mimetype !== "image/png" && file.mimetype !== "image/jpeg") {
+      res.status(400).json({ error: "Only PNG and JPEG formats are allowed" });
+      return;
+    }
+
+    const sellerQuery = await pool.query(
+      "SELECT * FROM SELLERS WHERE id = $1 AND user_id = $2",
+      [seller_id, user_id]
+    );
+
+    if (sellerQuery.rows.length === 0) {
+      res.status(404).json({ error: "Seller not found or unauthorized" });
+      return;
+    }
+
+    await pool.query(
+      `INSERT INTO LOGOS (seller_id, image, mime_type)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (seller_id) DO UPDATE
+       SET image = EXCLUDED.image, mime_type = EXCLUDED.mime_type`,
+      [seller_id, file.buffer, file.mimetype]
+    );
+
+    res.status(200).json({ message: "Logo uploaded successfully" });
+  } catch (error) {
+    console.error("Error uploading logo:", error);
+    res.status(500).json({ error: "Failed to upload logo" });
+  }
+};
+
+export const getSellerLogo = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { seller_id } = req.query;
+    const user_id = req.user?.userId;
+
+    if (!seller_id) {
+      res.status(400).json({ error: "Missing seller_id" });
+      return;
+    }
+
+    const sellerQuery = await pool.query(
+      "SELECT * FROM SELLERS WHERE id = $1 AND user_id = $2",
+      [seller_id, user_id]
+    );
+
+    if (sellerQuery.rows.length === 0) {
+      res.status(404).json({ error: "Seller not found or unauthorized" });
+      return;
+    }
+
+    const logoQuery = await pool.query(
+      "SELECT image, mime_type FROM LOGOS WHERE seller_id = $1",
+      [seller_id]
+    );
+
+    if (logoQuery.rows.length === 0) {
+      res.status(404).json({ error: "Logo not found" });
+      return;
+    }
+
+    const logo = logoQuery.rows[0];
+    res.setHeader("Content-Type", logo.mime_type);
+    res.status(200).send(logo.image);
+  } catch (error) {
+    console.error("Error fetching logo:", error);
+    res.status(500).json({ error: "Failed to fetch logo" });
+  }
+};
