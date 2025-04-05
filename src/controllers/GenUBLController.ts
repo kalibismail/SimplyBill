@@ -1,6 +1,6 @@
 import { create } from "xmlbuilder2";
 import pool from "../db";
-import { AuthenticatedRequest } from "../middleware/auth"; // Fixed import as per your setup
+import { AuthenticatedRequest } from "../middleware/auth"; // Fixed import
 import { Response } from "express";
 import * as fs from "fs";
 import * as path from "path";
@@ -61,7 +61,7 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
 
     // Dynamic totalAmount and taxTotal from products
     const totalAmount = products.reduce((sum, p) => sum + Number(p.rate) * Number(p.quantity), 0).toFixed(2);
-    const taxTotal = (Number(totalAmount) * 0.1).toFixed(2); // 10% tax
+    const taxTotal = (Number(totalAmount) * 0.1).toFixed(2); // 10% tax, as in original
 
     const xmlInvoice = create({ version: "1.0", encoding: "UTF-8" })
       .ele("Invoice", {
@@ -128,9 +128,6 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
 
     // Validate with xsd-schema-validator
     const schemaPath = path.join(__dirname, "../schemas/UBL-Invoice-2.1.xsd");
-    console.log("Schema path:", schemaPath);
-    console.log("XSD exists:", fs.existsSync(schemaPath));
-    console.log("Extension XSD exists:", fs.existsSync(path.join(__dirname, "../schemas/UBL-CommonExtensionComponents-2.1.xsd")));
     try {
       const validationResult = await validateXML(invoiceUBLString, schemaPath);
       console.log("UBL XML is valid according to xsd-schema-validator!");
