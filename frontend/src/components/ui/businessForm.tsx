@@ -44,7 +44,7 @@ export default function BusinessForm({ formType }: { formType: string }) {
 
     try {
       const response = await axios.post(
-        `http://localhost:3000/${formType}s/create`,
+        `/${formType}s/create`,
         {
           abn: Number(abnCleaned) || null,
           name,

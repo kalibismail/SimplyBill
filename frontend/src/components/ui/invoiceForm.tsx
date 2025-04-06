@@ -91,7 +91,7 @@ export default function InvoiceForm() {
 
     try {
       const responseInvoice = await axios.post(
-        "http://localhost:3000/invoices/create",
+        "/invoices/create",
         {
           seller: sellers.filter((s) => s.id === Number(finalSellerId))[0],
           customer: customers.filter(
@@ -110,7 +110,7 @@ export default function InvoiceForm() {
 
       for (const p of products) {
         const response = await axios.post(
-          "http://localhost:3000/products/create",
+          "/products/create",
           {
             invoice_id: invoiceId,
             ...p,
