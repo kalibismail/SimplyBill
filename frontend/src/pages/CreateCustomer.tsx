@@ -1,10 +1,11 @@
+import BusinessForm from "../components/ui/businessForm";
 import Navbar from "../components/ui/navbar";
 
 const CreateCustomer = () => {
   return (
     <>
       <Navbar />
-      Customer
+      <BusinessForm formType="customer" />
     </>
   );
 };

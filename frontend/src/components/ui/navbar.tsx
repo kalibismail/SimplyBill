@@ -1,16 +1,19 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "./button";
+import { useGlobalContext } from "../../contexts/GlobalContext";
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const { setToken } = useGlobalContext();
 
   useEffect(() => {
     const token = localStorage.getItem("token");
+    setToken(String(token));
     if (!token) {
       navigate("/login");
     }
-  }, [navigate]);
+  }, [navigate, setToken]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -27,6 +30,9 @@ export default function Navbar() {
 
         {/* Navigation Links */}
         <div className="hidden md:flex space-x-4 items-center">
+          <Link to="/dashboard" className="hover:text-gray-300">
+            Dashboard
+          </Link>
           <Link to="/createSeller" className="hover:text-gray-300">
             Create Seller
           </Link>
@@ -35,9 +41,6 @@ export default function Navbar() {
           </Link>
           <Link to="/createInvoice" className="hover:text-gray-300">
             Create Invoice
-          </Link>
-          <Link to="/dashboard" className="hover:text-gray-300">
-            Dashboard
           </Link>
           <Button
             variant="outline"
