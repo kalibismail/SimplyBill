@@ -11,8 +11,18 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     const { invoice_id } = req.params;
     const userId = req.user?.userId;
 
+    // Check if invoice_id is valid
+    if (!invoice_id || isNaN(Number(invoice_id))) {
+      console.log("Invalid invoice_id provided:", invoice_id);
+      res.status(400).json({ error: "Invalid invoice ID" });
+      return;
+    }
+
     const invoiceQuery = await pool.query('SELECT * FROM invoices WHERE id = $1', [invoice_id]);
+    console.log("invoice_id:", invoice_id);
+
     if (invoiceQuery.rows.length === 0) {
+      console.log("Invoice not found in database for id:", invoice_id);
       res.status(400).json({ error: "Invalid invoice ID" });
       return;
     }
@@ -119,6 +129,7 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     try {
       const validationResult = await validateXML(invoiceUBLString, schemaPath);
     } catch (validationError: any) {
+      console.error("UBL validation failed:", validationError.message);
       res.status(400).json({
         error: "Generated invoice does not comply with UBL 2.1",
         validationError: validationError.message,
@@ -132,10 +143,10 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     res.status(500).json({ error: "An error occurred while processing the invoice" });
   }
 };
-
+/*
 if (require.main === module) {
   generateInvoiceUBL(
-    { params: { invoice_id: "398" } } as unknown as AuthenticatedRequest,
+    { params: { invoice_id: "415" } } as unknown as AuthenticatedRequest,
     { status: (code: number) => ({ json: (obj: any) => console.log("API Response:", obj) }) } as unknown as Response
   );
-}
+}*/
