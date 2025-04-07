@@ -6,6 +6,21 @@ import * as fs from "fs";
 import * as path from "path";
 import { validateXML } from "xsd-schema-validator";
 
+// Helper function for UBL validation
+export async function validateUBLString(invoiceUBLString: string): Promise<{ valid: boolean; error?: string }> {
+  const schemaPath = path.join(__dirname, "../schemas/UBL-Invoice-2.1.xsd");
+  try {
+    await validateXML(invoiceUBLString, schemaPath);
+    console.log("UBL validation successful");
+    return { valid: true };
+  } catch (validationError: any) {
+    const errorMessage = validationError.message || "Unknown validation error";
+    console.error("UBL validation failed:", errorMessage);
+    return { valid: false, error: errorMessage };
+  }
+}
+
+// Generate UBL invoice endpoint
 export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { invoice_id } = req.params;
@@ -18,7 +33,7 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const invoiceQuery = await pool.query('SELECT * FROM invoices WHERE id = $1', [invoice_id]);
+    const invoiceQuery = await pool.query("SELECT * FROM invoices WHERE id = $1", [invoice_id]);
     console.log("invoice_id:", invoice_id);
 
     if (invoiceQuery.rows.length === 0) {
@@ -37,21 +52,21 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
       }
     }
 
-    const sellerQuery = await pool.query('SELECT * FROM sellers WHERE id = $1', [invoice.seller_id]);
+    const sellerQuery = await pool.query("SELECT * FROM sellers WHERE id = $1", [invoice.seller_id]);
     if (sellerQuery.rows.length === 0) {
       res.status(400).json({ error: "Seller not found" });
       return;
     }
     const seller = sellerQuery.rows[0];
 
-    const customerQuery = await pool.query('SELECT * FROM customers WHERE id = $1', [invoice.customer_id]);
+    const customerQuery = await pool.query("SELECT * FROM customers WHERE id = $1", [invoice.customer_id]);
     if (customerQuery.rows.length === 0) {
       res.status(400).json({ error: "Customer not found" });
       return;
     }
     const customer = customerQuery.rows[0];
 
-    const productQuery = await pool.query('SELECT * FROM products WHERE invoice_id = $1', [invoice_id]);
+    const productQuery = await pool.query("SELECT * FROM products WHERE invoice_id = $1", [invoice_id]);
     if (productQuery.rows.length === 0) {
       res.status(400).json({ error: "Invoice must have at least one product" });
       return;
@@ -64,7 +79,7 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
 
     const xmlInvoice = create({ version: "1.0", encoding: "UTF-8" })
       .ele("Invoice", {
-        "xmlns": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+        xmlns: "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
         "xmlns:cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
         "xmlns:cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
       })
@@ -124,15 +139,12 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     const invoiceUBLString = xmlInvoice.end({ prettyPrint: true });
     fs.writeFileSync("test-invoice.xml", invoiceUBLString);
 
-    // Validate with xsd-schema-validator
-    const schemaPath = path.join(__dirname, "../schemas/UBL-Invoice-2.1.xsd");
-    try {
-      const validationResult = await validateXML(invoiceUBLString, schemaPath);
-    } catch (validationError: any) {
-      console.error("UBL validation failed:", validationError.message);
+    // Validate the generated UBL
+    const validationResult = await validateUBLString(invoiceUBLString);
+    if (!validationResult.valid) {
       res.status(400).json({
         error: "Generated invoice does not comply with UBL 2.1",
-        validationError: validationError.message,
+        validationError: validationResult.error,
       });
       return;
     }
@@ -143,10 +155,34 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     res.status(500).json({ error: "An error occurred while processing the invoice" });
   }
 };
+
+// Separate validation endpoint
+export const validateInvoiceUBL = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { invoiceUBLString } = req.body;
+
+    if (!invoiceUBLString || typeof invoiceUBLString !== "string") {
+      console.log("No valid UBL string provided");
+      return res.status(400).json({ valid: false, error: "UBL string is required" });
+    }
+
+    const validationResult = await validateUBLString(invoiceUBLString);
+    if (validationResult.valid) {
+      return res.status(200).json({ valid: true });
+    } else {
+      return res.status(400).json({ valid: false, error: validationResult.error });
+    }
+  } catch (e) {
+    console.error("Error validating UBL invoice:", e);
+    res.status(500).json({ error: "An error occurred while validating the invoice" });
+  }
+};
+
 /*
 if (require.main === module) {
   generateInvoiceUBL(
     { params: { invoice_id: "415" } } as unknown as AuthenticatedRequest,
     { status: (code: number) => ({ json: (obj: any) => console.log("API Response:", obj) }) } as unknown as Response
   );
-}*/
+}
+*/
