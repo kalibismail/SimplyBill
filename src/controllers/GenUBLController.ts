@@ -163,18 +163,23 @@ export const validateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
 
     if (!invoiceUBLString || typeof invoiceUBLString !== "string") {
       console.log("No valid UBL string provided");
-      return res.status(400).json({ valid: false, error: "UBL string is required" });
+       res.status(400).json({ valid: false, error: "UBL string is required" });
+       return;
     }
 
     const validationResult = await validateUBLString(invoiceUBLString);
     if (validationResult.valid) {
-      return res.status(200).json({ valid: true });
+       res.status(200).json({ valid: true });
+       return;
     } else {
-      return res.status(400).json({ valid: false, error: validationResult.error });
+      res.status(400).json({ valid: false, error: validationResult.error });
+      return;
     }
   } catch (e) {
     console.error("Error validating UBL invoice:", e);
-    res.status(500).json({ error: "An error occurred while validating the invoice" });
+    res
+    .status(500)
+    .json({ error: "An error occurred while validating the invoice" });
   }
 };
 
