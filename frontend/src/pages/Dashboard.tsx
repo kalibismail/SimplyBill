@@ -12,14 +12,11 @@ const Dashboard = () => {
 
   const handleDownload = async ({ invoiceId }: DownloadButtonProps) => {
     try {
-      const response = await axios.get(
-        `http://localhost:3000/invoices/${invoiceId}/generate/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const response = await axios.get(`/invoices/${invoiceId}/generate/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
       const url = window.URL.createObjectURL(
         new Blob([response.data.invoiceUBLString])
       );

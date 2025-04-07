@@ -36,7 +36,7 @@ const Register = () => {
     }
     try {
       const response = await axios.post(
-        "http://localhost:3000/users/register",
+        "/users/register",
         {
           email,
           password,

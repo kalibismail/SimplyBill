@@ -18,7 +18,8 @@ import {
   SelectValue,
 } from "./select";
 import { useGlobalContext } from "../../contexts/GlobalContext";
-import axios from "axios";
+import axios, { AxiosError } from "axios";
+import { useNavigate } from "react-router-dom";
 
 interface Product {
   description: string;
@@ -38,6 +39,8 @@ export default function InvoiceForm() {
   const [isLoading, setIsLoading] = useState(false);
   const { sellers, customers, invoices, setInvoices, token } =
     useGlobalContext();
+
+  const navigate = useNavigate();
 
   const sellerOptions = sellers.map((s) => s.id);
   const customerOptions = customers.map((c) => c.id);
@@ -88,7 +91,7 @@ export default function InvoiceForm() {
 
     try {
       const responseInvoice = await axios.post(
-        "http://localhost:3000/invoices/create",
+        "/invoices/create",
         {
           seller: sellers.filter((s) => s.id === Number(finalSellerId))[0],
           customer: customers.filter(
@@ -107,7 +110,7 @@ export default function InvoiceForm() {
 
       for (const p of products) {
         const response = await axios.post(
-          "http://localhost:3000/products/create",
+          "/products/create",
           {
             invoice_id: invoiceId,
             ...p,
@@ -135,10 +138,15 @@ export default function InvoiceForm() {
       setCustomerId("");
       setCustomCustomerId("");
       setProducts([{ description: "", rate: 0, quantity: 0 }]);
-      alert("Invoice submitted successfully!");
-    } catch (error) {
-      console.error("Submission error:", error);
-      setErrorMsg("Failed to submit invoice. Please try again.");
+      navigate("/dashboard");
+    } catch (e) {
+      const error = e as AxiosError;
+      if (error.response) {
+        const msg = (error.response.data as { error: string }).error;
+        setErrorMsg(msg);
+      } else {
+        setErrorMsg("Server Error");
+      }
     } finally {
       setIsLoading(false);
     }
