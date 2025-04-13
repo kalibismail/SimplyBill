@@ -5,6 +5,7 @@ import { Response } from "express";
 import * as fs from "fs";
 import * as path from "path";
 import { validateXML } from "xsd-schema-validator";
+import { getSellerLogo } from "./sellersController";
 
 // Helper function for UBL validation
 export async function validateUBLString(invoiceUBLString: string): Promise<{ valid: boolean; error?: string }> {
@@ -17,6 +18,26 @@ export async function validateUBLString(invoiceUBLString: string): Promise<{ val
     const errorMessage = validationError.message || "Unknown validation error";
     console.error("UBL validation failed:", errorMessage);
     return { valid: false, error: errorMessage };
+  }
+}
+
+async function getSellerLogoBase64(sellerId: number): Promise<string | null> {
+  try {
+    const logoQuery = await pool.query(
+      "SELECT image, mime_type FROM LOGOS WHERE seller_id = $1",
+      [sellerId]
+    );
+
+    if (logoQuery.rows.length === 0) {
+      return null;
+    }
+
+    const logo = logoQuery.rows[0];
+    const base64String = Buffer.from(logo.image).toString('base64');
+    return `data:${logo.mime_type};base64,${base64String}`;
+  } catch (error) {
+    console.error("Error fetching logo:", error);
+    return null;
   }
 }
 
@@ -59,6 +80,8 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
     }
     const seller = sellerQuery.rows[0];
 
+    
+
     const customerQuery = await pool.query("SELECT * FROM customers WHERE id = $1", [invoice.customer_id]);
     if (customerQuery.rows.length === 0) {
       res.status(400).json({ error: "Customer not found" });
@@ -72,6 +95,8 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
       return;
     }
     const products = productQuery.rows;
+
+    const logoBase64 = await getSellerLogoBase64(seller.id);
 
     // Dynamic totalAmount and taxTotal from products
     const totalAmount = products.reduce((sum, p) => sum + Number(p.rate) * Number(p.quantity), 0).toFixed(2);
@@ -87,6 +112,24 @@ export const generateInvoiceUBL = async (req: AuthenticatedRequest, res: Respons
       .ele("cbc:ID").txt(invoice_id).up()
       .ele("cbc:IssueDate").txt(issueDate).up()
       .ele("cbc:InvoiceTypeCode").txt("380").up()
+
+        // Add logo if exists (UBL 2.1 supports embedded logo)
+    if (logoBase64) {
+      xmlInvoice
+        .ele("cac:AdditionalDocumentReference")
+          .ele("cbc:ID").txt("LOGO").up()
+          .ele("cbc:DocumentType").txt("CompanyLogo").up()
+          .ele("cac:Attachment")
+            .ele("cbc:EmbeddedDocumentBinaryObject", {
+              mimeCode: logoBase64.split(';')[0].split(':')[1],
+              encodingCode: "Base64",
+              filename: "logo.png"
+            }).txt(logoBase64.split(',')[1]).up()
+          .up()
+        .up();
+    }
+
+    xmlInvoice      
       .ele("cac:AccountingSupplierParty")
         .ele("cac:Party")
           .ele("cac:PartyIdentification")
