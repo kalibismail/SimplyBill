@@ -31,7 +31,7 @@ describe("GET /sellers", () => {
 
   it("should return a 200 status and all sellers for the authenticated user", async () => {
     const response = await request(app)
-      .get("/sellers")
+      .get("/sellers/all")
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
@@ -61,7 +61,7 @@ describe("GET /sellers", () => {
     await pool.query("DELETE FROM SELLERS WHERE id IN ($1, $2)", [seller1.id, seller2.id]);
 
     const response = await request(app)
-      .get("/sellers")
+      .get("/sellers/all")
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(404);
@@ -74,7 +74,7 @@ describe("GET /sellers", () => {
 
   it("should return a 401 status if no authentication token is provided", async () => {
     const response = await request(app)
-      .get("/sellers");
+      .get("/sellers/all");
 
     expect(response.status).toBe(401);
     expect(response.body.error).toBe("Unauthorized: No token provided");
