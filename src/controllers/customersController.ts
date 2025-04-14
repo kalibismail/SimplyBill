@@ -167,3 +167,35 @@ export const deleteCustomer = async (req: AuthenticatedRequest, res: Response) =
     res.status(500).json({ error: "Server error" });
   }
 }
+
+export const getAllCustomers = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(400).json({ error: "Invalid user ID" });
+      return;
+    }
+
+    // Query to get all customers for the authenticated user
+    const customerQuery = `
+      SELECT id, name, address, abn
+      FROM CUSTOMERS
+      WHERE user_id = $1
+      ORDER BY name ASC
+    `;
+    const result = await pool.query(customerQuery, [userId]);
+
+    // Check if no customers are found
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "No customers found" });
+      return;
+    }
+
+    // Return the list of customers
+    res.status(200).json(result.rows);
+  } catch (e) {
+    console.error("Error fetching all customers:", e);
+    res.status(500).json({ error: "An error occurred while retrieving customers" });
+  }
+};
