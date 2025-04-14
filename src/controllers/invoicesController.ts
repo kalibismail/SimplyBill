@@ -208,3 +208,88 @@ export const deleteInvoice = async (req: AuthenticatedRequest, res: Response) =>
     res.status(500).json({ error: "Server error" });
   }
 };
+
+
+export const getAllInvoices = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+
+    // Check if userId is valid
+    if (!userId) {
+      res.status(400).json({ error: "Invalid user ID" });
+      return;
+    }
+
+    // Query to get all invoices and their products for the authenticated user
+    const invoiceQuery = `
+      SELECT
+        i.id AS invoice_id,
+        s.id AS seller_id,
+        s.name AS seller_name,
+        s.address AS seller_address,
+        s.abn AS seller_abn,
+        c.id AS customer_id,
+        c.name AS customer_name,
+        c.address AS customer_address,
+        c.abn AS customer_abn,
+        p.id AS product_id,
+        p.description AS product_description,
+        p.quantity AS product_quantity,
+        p.rate AS product_rate
+      FROM INVOICES i
+      INNER JOIN SELLERS s ON i.seller_id = s.id
+      INNER JOIN CUSTOMERS c ON i.customer_id = c.id
+      LEFT JOIN PRODUCTS p ON i.id = p.invoice_id
+      WHERE s.user_id = $1
+      ORDER BY i.id ASC, p.id ASC
+    `;
+    const result = await pool.query(invoiceQuery, [userId]);
+
+    // Check if no invoices are found
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "No invoices found" });
+      return;
+    }
+
+    // Group products by invoice
+    const invoicesMap = new Map<number, any>();
+    result.rows.forEach(row => {
+      const invoiceId = row.invoice_id;
+      if (!invoicesMap.has(invoiceId)) {
+        invoicesMap.set(invoiceId, {
+          invoice_id: invoiceId,
+          sellerDetails: {
+            id: row.seller_id,
+            name: row.seller_name,
+            address: row.seller_address,
+            abn: row.seller_abn,
+          },
+          customerDetails: {
+            id: row.customer_id,
+            name: row.customer_name,
+            address: row.customer_address,
+            abn: row.customer_abn,
+          },
+          products: [],
+        });
+      }
+      if (row.product_id) {
+        invoicesMap.get(invoiceId).products.push({
+          product_id: row.product_id,
+          description: row.product_description,
+          quantity: row.product_quantity,
+          rate: row.product_rate,
+        });
+      }
+    });
+
+    // Convert map to array
+    const invoices = Array.from(invoicesMap.values());
+
+    // Return the list of invoices
+    res.status(200).json(invoices);
+  } catch (e) {
+    console.error("Error fetching all invoices:", e);
+    res.status(500).json({ error: "An error occurred while retrieving invoices" });
+  }
+};
