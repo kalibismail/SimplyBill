@@ -243,3 +243,36 @@ export const getSellerLogo = async (req: AuthenticatedRequest, res: Response): P
     res.status(500).json({ error: "Failed to fetch logo" });
   }
 };
+
+export const getAllSellers = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+
+    // Check if userId is valid
+    if (!userId) {
+      res.status(400).json({ error: "Invalid user ID" });
+      return;
+    }
+
+    // Query to get all sellers for the authenticated user
+    const sellerQuery = `
+      SELECT id, name, address, CAST(abn AS TEXT) AS abn
+      FROM SELLERS
+      WHERE user_id = $1
+      ORDER BY name ASC
+    `;
+    const result = await pool.query(sellerQuery, [userId]);
+
+    // Check if no sellers are found
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "No sellers found" });
+      return;
+    }
+
+    // Return the list of sellers
+    res.status(200).json(result.rows);
+  } catch (e) {
+    console.error("Error fetching all sellers:", e);
+    res.status(500).json({ error: "An error occurred while retrieving sellers" });
+  }
+};
