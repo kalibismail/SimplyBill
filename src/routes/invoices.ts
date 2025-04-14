@@ -5,12 +5,14 @@ import {
   getInvoices,
   editInvoice,
   deleteInvoice,
+  getAllInvoices,
 } from "../controllers/invoicesController";
 import { generateInvoiceUBL, validateInvoiceUBL } from "../controllers/GenUBLController";
 
 const router = Router();
 
 router.get("/", getInvoices);
+router.get("/all", getAllInvoices);
 router.post("/create", createInvoices);
 router.patch("/edit/:invoice_id", editInvoice);
 router.delete("/delete/:invoice_id", deleteInvoice);
