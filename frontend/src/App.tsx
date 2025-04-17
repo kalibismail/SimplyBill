@@ -5,6 +5,9 @@ import Dashboard from "./pages/Dashboard";
 import CreateSeller from "./pages/CreateSeller";
 import CreateCustomer from "./pages/CreateCustomer";
 import CreateInvoice from "./pages/CreateInvoice";
+import EditInvoiceForm from "./components/ui/EditInvoiceForm";
+import EditSellerForm from "./components/ui/editSellerForm";
+import EditCustomerForm from "./components/ui/editCustomerForm";
 
 function App() {
   return (
@@ -15,6 +18,9 @@ function App() {
       <Route path="/createSeller" element={<CreateSeller />} />
       <Route path="/createCustomer" element={<CreateCustomer />} />
       <Route path="/createInvoice" element={<CreateInvoice />} />
+      <Route path="/editInvoice/:invoice_id" element={<EditInvoiceForm />} />
+      <Route path="/editSeller/:seller_id" element={<EditSellerForm />} />
+      <Route path="/editCustomer/:customer_id" element={<EditCustomerForm />} />
       <Route path="/*" element={<Navigate to="/login" replace />} />{" "}
       {/* Default route */}
     </Routes>

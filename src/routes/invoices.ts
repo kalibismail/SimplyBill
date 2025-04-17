@@ -7,7 +7,11 @@ import {
   deleteInvoice,
   getAllInvoices,
 } from "../controllers/invoicesController";
-import { generateInvoiceUBL, validateInvoiceUBL } from "../controllers/GenUBLController";
+import {
+  generateInvoiceExcel,
+  generateInvoiceUBL,
+  validateInvoiceUBL,
+} from "../controllers/GenUBLController";
 
 const router = Router();
 
@@ -18,5 +22,6 @@ router.patch("/edit/:invoice_id", editInvoice);
 router.delete("/delete/:invoice_id", deleteInvoice);
 router.get("/:invoice_id/generate", generateInvoiceUBL);
 router.post("/validate-ubl", validateInvoiceUBL); // Fixed: static path, no colon
+router.get("/:id/excel", generateInvoiceExcel);
 
 export default router;
