@@ -23,6 +23,26 @@ export async function validateUBLString(
   }
 }
 
+async function getSellerLogoBase64(sellerId: number): Promise<string | null> {
+  try {
+    const logoQuery = await pool.query(
+      "SELECT image, mime_type FROM LOGOS WHERE seller_id = $1",
+      [sellerId]
+    );
+
+    if (logoQuery.rows.length === 0) {
+      return null;
+    }
+
+    const logo = logoQuery.rows[0];
+    const base64String = Buffer.from(logo.image).toString('base64');
+    return `data:${logo.mime_type};base64,${base64String}`;
+  } catch (error) {
+    console.error("Error fetching logo:", error);
+    return null;
+  }
+}
+
 // Generate UBL invoice endpoint
 export const generateInvoiceUBL = async (
   req: AuthenticatedRequest,
@@ -90,6 +110,8 @@ export const generateInvoiceUBL = async (
       return;
     }
     const products = productQuery.rows;
+
+    const logoBase64 = await getSellerLogoBase64(seller.id);
 
     // Dynamic totalAmount and taxTotal from products
     const totalAmount = products
