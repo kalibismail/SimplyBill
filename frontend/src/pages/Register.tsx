@@ -36,7 +36,7 @@ const Register = () => {
     }
     try {
       const response = await axios.post(
-        "/users/register",
+        "/api/users/register",
         {
           email,
           password,

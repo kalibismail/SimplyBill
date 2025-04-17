@@ -20,18 +20,17 @@ import {
 import { useGlobalContext } from "../../contexts/GlobalContext";
 import axios, { AxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
-
-interface Product {
-  description: string;
-  rate: number;
-  quantity: number;
-}
+import {
+  Product,
+  Seller,
+  Customer,
+} from "../../contexts/GlobalContextProvider";
 
 export default function InvoiceForm() {
-  const [sellerId, setSellerId] = useState("");
-  const [customSellerId, setCustomSellerId] = useState("");
-  const [customerId, setCustomerId] = useState("");
-  const [customCustomerId, setCustomCustomerId] = useState("");
+  const [sellerName, setSellerName] = useState("");
+  const [customSellerName, setCustomSellerName] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customCustomerName, setCustomCustomerName] = useState("");
   const [products, setProducts] = useState<Product[]>([
     { description: "", rate: 0, quantity: 0 },
   ]);
@@ -39,11 +38,7 @@ export default function InvoiceForm() {
   const [isLoading, setIsLoading] = useState(false);
   const { sellers, customers, invoices, setInvoices, token } =
     useGlobalContext();
-
   const navigate = useNavigate();
-
-  const sellerOptions = sellers.map((s) => s.id);
-  const customerOptions = customers.map((c) => c.id);
 
   const addProduct = () => {
     setProducts([...products, { description: "", rate: 0, quantity: 0 }]);
@@ -68,12 +63,33 @@ export default function InvoiceForm() {
     setErrorMsg("");
     setIsLoading(true);
 
-    const finalSellerId = sellerId === "custom" ? customSellerId : sellerId;
-    const finalCustomerId =
-      customerId === "custom" ? customCustomerId : customerId;
+    const finalSellerName =
+      sellerName === "custom" ? customSellerName : sellerName;
+    const finalCustomerName =
+      customerName === "custom" ? customCustomerName : customerName;
 
-    if (!finalSellerId || !finalCustomerId) {
-      setErrorMsg("Seller ID and Customer ID are required.");
+    if (!finalSellerName || !finalCustomerName) {
+      setErrorMsg("Seller and Customer are required.");
+      setIsLoading(false);
+      return;
+    }
+
+    // Find seller and customer by name or display string
+    const selectedSeller = sellers.find(
+      (s: Seller) =>
+        `${s.name} (ID: ${s.id})` === finalSellerName ||
+        s.name === finalSellerName
+    );
+    const selectedCustomer = customers.find(
+      (c: Customer) =>
+        `${c.name} (ID: ${c.id})` === finalCustomerName ||
+        c.name === finalCustomerName
+    );
+
+    if (!selectedSeller || !selectedCustomer) {
+      setErrorMsg(
+        "Selected seller or customer not found. Please select an existing entry or create a new one."
+      );
       setIsLoading(false);
       return;
     }
@@ -91,12 +107,10 @@ export default function InvoiceForm() {
 
     try {
       const responseInvoice = await axios.post(
-        "/invoices/create",
+        "http://localhost:3000/invoices/create",
         {
-          seller: sellers.filter((s) => s.id === Number(finalSellerId))[0],
-          customer: customers.filter(
-            (c) => c.id === Number(finalCustomerId)
-          )[0],
+          seller: selectedSeller,
+          customer: selectedCustomer,
         },
         {
           headers: {
@@ -105,12 +119,11 @@ export default function InvoiceForm() {
         }
       );
       const invoiceId = responseInvoice.data.invoice_id;
-      console.log(invoiceId);
       const responseProducts = [];
 
       for (const p of products) {
         const response = await axios.post(
-          "/products/create",
+          "http://localhost:3000/products/create",
           {
             invoice_id: invoiceId,
             ...p,
@@ -121,22 +134,22 @@ export default function InvoiceForm() {
             },
           }
         );
-
         responseProducts.push(response.data);
       }
+
       setInvoices([
         ...invoices,
         {
           invoice_id: invoiceId,
-          seller_id: Number(finalCustomerId),
-          customer_id: Number(finalCustomerId),
+          seller_id: selectedSeller.id,
+          customer_id: selectedCustomer.id,
           products,
         },
       ]);
-      setSellerId("");
-      setCustomSellerId("");
-      setCustomerId("");
-      setCustomCustomerId("");
+      setSellerName("");
+      setCustomSellerName("");
+      setCustomerName("");
+      setCustomCustomerName("");
       setProducts([{ description: "", rate: 0, quantity: 0 }]);
       navigate("/dashboard");
     } catch (e) {
@@ -164,66 +177,71 @@ export default function InvoiceForm() {
           <CardDescription>Enter invoice details below.</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
-          {/* Scrollable Content Area */}
           <div className="max-h-[60vh] overflow-y-auto px-6">
             <CardContent className="space-y-6">
-              {/* Seller ID */}
+              {/* Seller Selection */}
               <div className="space-y-2">
-                <Label htmlFor="sellerId">Seller ID</Label>
+                <Label htmlFor="sellerName">Seller</Label>
                 <Select
-                  value={sellerId}
-                  onValueChange={setSellerId}
+                  value={sellerName}
+                  onValueChange={setSellerName}
                   disabled={isLoading}
                 >
-                  <SelectTrigger id="sellerId">
-                    <SelectValue placeholder="Select or type Seller ID" />
+                  <SelectTrigger id="sellerName">
+                    <SelectValue placeholder="Select or type Seller" />
                   </SelectTrigger>
                   <SelectContent>
-                    {sellerOptions.map((id) => (
-                      <SelectItem key={id} value={String(id)}>
-                        {id}
+                    {sellers.map((seller: Seller) => (
+                      <SelectItem
+                        key={seller.id}
+                        value={`${seller.name} (ID: ${seller.id})`}
+                      >
+                        {seller.name} (ID: {seller.id})
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom">Custom Seller ID</SelectItem>
+                    <SelectItem value="custom">Custom Seller</SelectItem>
                   </SelectContent>
                 </Select>
-                {sellerId === "custom" && (
+                {sellerName === "custom" && (
                   <Input
                     type="text"
-                    placeholder="Enter custom Seller ID"
-                    value={customSellerId}
-                    onChange={(e) => setCustomSellerId(e.target.value)}
+                    placeholder="Enter custom Seller name"
+                    value={customSellerName}
+                    onChange={(e) => setCustomSellerName(e.target.value)}
                     disabled={isLoading}
                   />
                 )}
               </div>
 
-              {/* Customer ID */}
+              {/* Customer Selection */}
               <div className="space-y-2">
-                <Label htmlFor="customerId">Customer ID</Label>
+                <Label htmlFor="customerName">Customer</Label>
                 <Select
-                  value={customerId}
-                  onValueChange={setCustomerId}
+                  value={customerName}
+                  onValueChange={setCustomerName}
                   disabled={isLoading}
                 >
-                  <SelectTrigger id="customerId">
-                    <SelectValue placeholder="Select or type Customer ID" />
+                  <SelectTrigger id="customerName">
+                    <SelectValue placeholder="Select or type Customer" />
                   </SelectTrigger>
                   <SelectContent>
-                    {customerOptions.map((id) => (
-                      <SelectItem key={id} value={String(id)}>
-                        {id}
+                    {customers.map((customer: Customer) => (
+                      <SelectItem
+                        key={customer.id}
+                        value={`${customer.name} (ID: ${customer.id})`}
+                      >
+                        {customer.name} (ID: {customer.id})
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom">Custom Customer ID</SelectItem>
+                    <SelectItem value="custom">Custom Customer</SelectItem>
                   </SelectContent>
                 </Select>
-                {customerId === "custom" && (
+                {customerName === "custom" && (
                   <Input
                     type="text"
-                    placeholder="Enter custom Customer ID"
-                    value={customCustomerId}
-                    onChange={(e) => setCustomCustomerId(e.target.value)}
+                    placeholder="Enter custom Customer name"
+                    value={customCustomerName}
+                    onChange={(e) => setCustomCustomerName(e.target.value)}
                     disabled={isLoading}
                   />
                 )}

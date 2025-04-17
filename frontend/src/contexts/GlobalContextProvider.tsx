@@ -1,27 +1,33 @@
 // src/context/GlobalContext.tsx
-import { useState, ReactNode } from "react";
+import { useState, ReactNode, useEffect } from "react";
 import { GlobalContext } from "./GlobalContext";
+import axios from "axios";
 
 // Define the shape of your context
-type Seller = { id: number; name: string; abn: number; address: string };
-type Customer = {
+export interface Seller {
+  id: number;
+  name: string;
+  abn: number;
+  address: string;
+}
+export interface Customer {
   id: number;
   name: string;
   abn?: number;
   address: string;
-};
-type Invoice = {
+}
+export interface Invoice {
   invoice_id: number;
   seller_id: number;
   customer_id: number;
   products: Product[];
-};
+}
 
-type Product = {
+export interface Product {
   description: string;
   rate: number;
   quantity: number;
-};
+}
 
 export interface GlobalContextType {
   sellers: Seller[];
@@ -41,6 +47,49 @@ export const GlobalProvider = ({ children }: { children: ReactNode }) => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [token, setToken] = useState<string>("");
+  useEffect(() => {
+    const getAll = async (type: string) => {
+      try {
+        const response = await axios.get(`/api/${type}/all`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (response.status !== 200) {
+          console.error(`Failed to fetch ${type}:`, response.data);
+          return;
+        }
+        if (type === "sellers") {
+          setSellers(response.data);
+        } else if (type === "customers") {
+          setCustomers(response.data);
+        } else if (type === "invoices") {
+          setInvoices(
+            response.data.map(
+              (i: {
+                invoice_id: number;
+                customerDetails: { id: number };
+                sellerDetails: { id: number };
+                products: Product;
+              }) => ({
+                invoice_id: i.invoice_id,
+                customer_id: i.customerDetails.id,
+                seller_id: i.sellerDetails.id,
+                products: i.products,
+              })
+            )
+          );
+        }
+      } catch (error) {
+        console.error(`Error fetching ${type}:`, error);
+      }
+    };
+    if (token) {
+      getAll("sellers");
+      getAll("customers");
+      getAll("invoices");
+    }
+  }, [token]);
 
   return (
     <GlobalContext.Provider

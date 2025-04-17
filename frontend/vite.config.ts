@@ -13,6 +13,15 @@ export default defineConfig({
       typescript: true,
     }),
   ],
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://localhost:3000", // Your backend URL
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ""), // Optional: Strips '/api' from the request
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
