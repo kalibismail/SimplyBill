@@ -60,9 +60,15 @@ export const GlobalProvider = ({ children }: { children: ReactNode }) => {
           return;
         }
         if (type === "sellers") {
-          setSellers(response.data);
+          const sortedSellers = response.data.sort((s1: Seller, s2: Seller) =>
+            s1.name.localeCompare(s2.name)
+          );
+          setSellers(sortedSellers);
         } else if (type === "customers") {
-          setCustomers(response.data);
+          const sortedCustomers = response.data.sort(
+            (c1: Customer, c2: Customer) => c1.name.localeCompare(c2.name)
+          );
+          setCustomers(sortedCustomers);
         } else if (type === "invoices") {
           setInvoices(
             response.data.map(

@@ -86,9 +86,9 @@ export default function BusinessForm({ formType }: { formType: string }) {
         }`}
       >
         <CardHeader>
-          <CardTitle>Business Details</CardTitle>
+          <CardTitle>{formType.toLowerCase()} Details</CardTitle>
           <CardDescription>
-            Enter your business information below.
+            Enter your {formType.toLowerCase()} information below.
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
@@ -98,7 +98,7 @@ export default function BusinessForm({ formType }: { formType: string }) {
               <Input
                 id="abn"
                 type="text"
-                placeholder="e.g., 12 345 678 901"
+                placeholder="e.g. 12 345 678 901"
                 value={abn}
                 onChange={(e) => setAbn(e.target.value)}
                 required={formType === "seller"}
@@ -106,11 +106,11 @@ export default function BusinessForm({ formType }: { formType: string }) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="name">Business Name</Label>
+              <Label htmlFor="name">{formType.toLowerCase()} Name</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="e.g., My Business Pty Ltd"
+                placeholder="e.g. My Business Pty Ltd"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -122,7 +122,7 @@ export default function BusinessForm({ formType }: { formType: string }) {
               <Input
                 id="address"
                 type="text"
-                placeholder="e.g., 123 Main St, Sydney NSW 2000"
+                placeholder="e.g. 123 Main St, Sydney NSW 2000"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 required

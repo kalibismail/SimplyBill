@@ -9,21 +9,31 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   ChevronUp,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { Seller, Customer, Invoice } from "../contexts/GlobalContextProvider";
+import { Customer, Invoice, Seller } from "../contexts/GlobalContextProvider";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 
 interface DownloadButtonProps {
   invoiceId: number;
 }
 
 const Dashboard = () => {
-  const { sellers, customers, invoices, token } = useGlobalContext();
+  const {
+    sellers,
+    setSellers,
+    customers,
+    setCustomers,
+    invoices,
+    setInvoices,
+    token,
+  } = useGlobalContext();
   const [openSections, setOpenSections] = useState({
     sellers: true,
     customers: true,
@@ -36,6 +46,7 @@ const Dashboard = () => {
     invoices: 1,
   });
   const itemsPerPage = 5;
+  const navigate = useNavigate();
 
   const toggleSection = (section: keyof typeof openSections) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
@@ -45,7 +56,7 @@ const Dashboard = () => {
     setOpenItems((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleDownload = async ({ invoiceId }: DownloadButtonProps) => {
+  const handleDownloadUBL = async ({ invoiceId }: DownloadButtonProps) => {
     try {
       const response = await axios.get(`/api/invoices/${invoiceId}/generate/`, {
         headers: {
@@ -53,17 +64,143 @@ const Dashboard = () => {
         },
       });
       const url = window.URL.createObjectURL(
-        new Blob([response.data.invoiceUBLString])
+        new Blob([response.data.invoiceUBLString], { type: "application/xml" })
       );
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `Invoice ${invoiceId}.ubl`);
+      link.setAttribute("download", `Invoice_${invoiceId}.ubl`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("Download failed:", error);
+      console.error("UBL Download failed:", error);
+    }
+  };
+
+  const handleDownloadPDF = async ({ invoiceId }: DownloadButtonProps) => {
+    try {
+      const response = await axios.get(`/api/invoices/${invoiceId}/generate/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(
+        response.data.invoiceUBLString,
+        "text/xml"
+      );
+
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text(`Invoice #${invoiceId}`, 20, 20);
+
+      // Extract data from UBL XML
+      const sellerName =
+        xmlDoc
+          .getElementsByTagName("cac:AccountingSupplierParty")[0]
+          ?.getElementsByTagName("cbc:Name")[0]?.textContent || "Unknown";
+      const customerName =
+        xmlDoc
+          .getElementsByTagName("cac:AccountingCustomerParty")[0]
+          ?.getElementsByTagName("cbc:Name")[0]?.textContent || "Unknown";
+      const issueDate =
+        xmlDoc.getElementsByTagName("cbc:IssueDate")[0]?.textContent || "N/A";
+      const totalAmount =
+        xmlDoc.getElementsByTagName("cbc:PayableAmount")[0]?.textContent ||
+        "0.00";
+      const invoiceLines = xmlDoc.getElementsByTagName("cac:InvoiceLine");
+
+      // Seller and Customer Details
+      doc.setFontSize(12);
+      doc.text(`Seller: ${sellerName}`, 20, 30);
+      doc.text(`Customer: ${customerName}`, 20, 40);
+      doc.text(`Issue Date: ${issueDate}`, 20, 50);
+      doc.text(`Total Amount: $${totalAmount}`, 20, 60);
+
+      // Products Table
+      const tableData = Array.from(invoiceLines).map((line) => {
+        const description =
+          line.getElementsByTagName("cbc:Description")[0]?.textContent || "";
+        const quantity =
+          line.getElementsByTagName("cbc:InvoicedQuantity")[0]?.textContent ||
+          "0";
+        const amount =
+          line.getElementsByTagName("cbc:LineExtensionAmount")[0]
+            ?.textContent || "0.00";
+        return [description, quantity, `$${amount}`];
+      });
+
+      autoTable(doc, {
+        head: [["Description", "Quantity", "Amount"]],
+        body: tableData,
+        startY: 70,
+        theme: "grid",
+      });
+
+      doc.save(`Invoice_${invoiceId}.pdf`);
+    } catch (error) {
+      console.error("PDF Download failed:", error);
+    }
+  };
+
+  const handleDownloadExcel = async ({ invoiceId }: DownloadButtonProps) => {
+    try {
+      const response = await axios.get(`/api/invoices/${invoiceId}/excel`, {
+        responseType: "blob",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Invoice_${invoiceId}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Excel Download failed:", error);
+    }
+  };
+
+  const handleDeleteInvoice = async (invoiceId: number) => {
+    try {
+      await axios.delete(`/api/invoices/delete/${invoiceId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      setInvoices(invoices.filter((i) => i.invoice_id !== invoiceId));
+    } catch (error) {
+      console.error("Delete invoice failed:", error);
+    }
+  };
+
+  const handleDeleteSeller = async (sellerId: number) => {
+    try {
+      await axios.delete(`/api/sellers/delete/?seller_id=${sellerId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      setSellers(sellers.filter((s) => s.id !== sellerId));
+    } catch (error) {
+      console.error("Delete seller failed:", error);
+    }
+  };
+
+  const handleDeleteCustomer = async (customerId: number) => {
+    try {
+      await axios.delete(`/api/customers/delete/${customerId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      setCustomers(customers.filter((c) => c.id !== customerId));
+    } catch (error) {
+      console.error("Delete customer failed:", error);
     }
   };
 
@@ -145,6 +282,22 @@ const Dashboard = () => {
                               <p>ID: {seller.id}</p>
                               <p>ABN: {seller.abn || "N/A"}</p>
                               <p>Address: {seller.address}</p>
+                              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                                <Button
+                                  variant="outline"
+                                  onClick={() =>
+                                    navigate(`/editSeller/${seller.id}`)
+                                  }
+                                >
+                                  Edit
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  onClick={() => handleDeleteSeller(seller.id)}
+                                >
+                                  Delete
+                                </Button>
+                              </div>
                             </CardContent>
                           )}
                         </Card>
@@ -224,6 +377,24 @@ const Dashboard = () => {
                               <p>ID: {customer.id}</p>
                               <p>ABN: {customer.abn || "N/A"}</p>
                               <p>Address: {customer.address}</p>
+                              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                                <Button
+                                  variant="outline"
+                                  onClick={() =>
+                                    navigate(`/editCustomer/${customer.id}`)
+                                  }
+                                >
+                                  Edit
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  onClick={() =>
+                                    handleDeleteCustomer(customer.id)
+                                  }
+                                >
+                                  Delete
+                                </Button>
+                              </div>
                             </CardContent>
                           )}
                         </Card>
@@ -328,17 +499,56 @@ const Dashboard = () => {
                                     </li>
                                   ))}
                                 </ul>
-                                <Button
-                                  variant="outline"
-                                  className="mt-2"
-                                  onClick={() =>
-                                    handleDownload({
-                                      invoiceId: invoice.invoice_id,
-                                    })
-                                  }
-                                >
-                                  Download UBL
-                                </Button>
+                                <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                                  <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                      handleDownloadUBL({
+                                        invoiceId: invoice.invoice_id,
+                                      })
+                                    }
+                                  >
+                                    Download UBL
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                      handleDownloadPDF({
+                                        invoiceId: invoice.invoice_id,
+                                      })
+                                    }
+                                  >
+                                    Export PDF
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                      handleDownloadExcel({
+                                        invoiceId: invoice.invoice_id,
+                                      })
+                                    }
+                                  >
+                                    Export Excel
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                      navigate(
+                                        `/editInvoice/${invoice.invoice_id}`
+                                      )
+                                    }
+                                  >
+                                    Edit
+                                  </Button>
+                                  <Button
+                                    variant="destructive"
+                                    onClick={() =>
+                                      handleDeleteInvoice(invoice.invoice_id)
+                                    }
+                                  >
+                                    Delete
+                                  </Button>
+                                </div>
                               </CardContent>
                             )}
                           </Card>

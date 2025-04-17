@@ -259,7 +259,7 @@ export default function InvoiceForm() {
                       <Input
                         id={`description-${index}`}
                         type="text"
-                        placeholder="e.g., Widget"
+                        placeholder="e.g. Widget"
                         value={product.description}
                         onChange={(e) =>
                           updateProduct(index, "description", e.target.value)

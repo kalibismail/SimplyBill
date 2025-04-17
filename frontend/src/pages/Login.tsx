@@ -54,7 +54,6 @@ const Login = () => {
     } finally {
       setIsLoading(false);
     }
-    // Add your login logic here (e.g., API call)
   };
 
   return (

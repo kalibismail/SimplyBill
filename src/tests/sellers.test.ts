@@ -31,7 +31,7 @@ describe("DELETE /sellers/delete/:abn", () => {
       .mockResolvedValueOnce({}); // Mock DELETE query (no result)
 
     const response = await request(app)
-      .delete(`/sellers/delete/${mockAbn}`)
+      .delete(`/sellers/delete/?abn=${mockAbn}`)
       .set("Authorization", "Bearer mockToken"); // Fake token
 
     // Assert the response
@@ -50,7 +50,7 @@ describe("DELETE /sellers/delete/:abn", () => {
       [mockAbn, mockUserId]
     );
   });
-  
+
   it("should return a 404 error if the seller is not found", async () => {
     // Mock the SELECT query to simulate that the seller doesn't exist
     (pool.query as jest.Mock)
@@ -58,7 +58,7 @@ describe("DELETE /sellers/delete/:abn", () => {
       .mockResolvedValueOnce({}); // Mock DELETE query (not called because of 404)
 
     const response = await request(app)
-      .delete(`/sellers/delete/${mockAbn}`)
+      .delete(`/sellers/delete/?abn=${mockAbn}`)
       .set("Authorization", "Bearer mockToken"); // Fake token
 
     // Assert the response status and message
@@ -77,5 +77,4 @@ describe("DELETE /sellers/delete/:abn", () => {
       [mockAbn, mockUserId]
     );
   });
-
 });
