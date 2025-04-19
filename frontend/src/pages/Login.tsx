@@ -92,6 +92,9 @@ const Login = () => {
                 required
               />
             </div>
+            <Link to="/forgot-password" className="text-blue-600 underline">
+              Forgot Password?
+            </Link>
             <Button type="submit" className="w-full">
               Login
             </Button>
