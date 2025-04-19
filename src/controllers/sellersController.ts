@@ -3,9 +3,6 @@ import pool from "../db";
 import { isValidABN } from "../helpers";
 import { AuthenticatedRequest } from "../middleware/auth";
 
-
-
-
 export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { abn, name } = req.query;
@@ -47,7 +44,9 @@ export const getSeller = async (req: AuthenticatedRequest, res: Response) => {
     res.status(200).json(seller);
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: "An error occurred while getting the seller" });
+    res
+      .status(500)
+      .json({ error: "An error occurred while getting the seller" });
   }
 };
 
@@ -93,7 +92,9 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
     const { name, address, abn } = req.body;
     const userId = req.user?.userId;
     if (!name || !address || !abn || !id) {
-      res.status(400).json({ error: "Missing name, address, id, or abn field" });
+      res
+        .status(400)
+        .json({ error: "Missing name, address, id, or abn field" });
       return;
     } else if (!isValidABN(String(abn))) {
       res.status(400).json({ error: "Invalid ABN" });
@@ -117,9 +118,7 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
       [name, address, abn, id, userId]
     );
 
-    res
-      .status(200)
-      .json(updatedSeller.rows[0]);
+    res.status(200).json(updatedSeller.rows[0]);
   } catch (e) {
     console.error(e);
     res
@@ -128,13 +127,68 @@ export const editSeller = async (req: AuthenticatedRequest, res: Response) => {
   }
 };
 
-export const deleteSeller = async (req: AuthenticatedRequest, res: Response) => {
+export const deleteSellerById = async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
   try {
-    const { abn } = req.params;
+    const { seller_id } = req.query;
+    const userId = req.user?.userId;
+
+    if (!seller_id) {
+      res.status(400).json({ error: "Seller ID is required" });
+      return;
+    }
+
+    // Check if the seller exists
+    const sellerQuery = await pool.query(
+      "SELECT * FROM SELLERS WHERE id = $1 AND user_id = $2",
+      [seller_id, userId]
+    );
+
+    if (sellerQuery.rows.length === 0) {
+      res.status(404).json({ error: "Seller not found" });
+      return;
+    }
+
+    // Check if seller is linked to any invoices
+    const invoiceQuery = await pool.query(
+      "SELECT * FROM INVOICES WHERE seller_id = $1",
+      [seller_id]
+    );
+
+    if (invoiceQuery.rows.length > 0) {
+      res
+        .status(409)
+        .json({ error: "Cannot delete seller linked to invoices" });
+      return;
+    }
+
+    // Delete the seller
+    await pool.query("DELETE FROM SELLERS WHERE id = $1 AND user_id = $2", [
+      seller_id,
+      userId,
+    ]);
+
+    res.status(200).json({ message: "Seller deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ error: "An error occurred while deleting the seller" });
+  }
+};
+
+export const deleteSellerByAbn = async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
+  try {
+    const { abn } = req.query;
     const userId = req.user?.userId;
 
     if (!abn) {
-      res.status(404).json({ error: "Seller with ABN does not exist" });
+      res.status(400).json({ error: "Seller ABN is required" });
       return;
     }
 
@@ -149,17 +203,39 @@ export const deleteSeller = async (req: AuthenticatedRequest, res: Response) => 
       return;
     }
 
-    // Delete seller
-    await pool.query("DELETE FROM SELLERS WHERE abn = $1 AND user_id = $2", [abn, userId]);
+    // Check if seller is linked to any invoices
+    const sellerId = sellerQuery.rows[0].id;
+    const invoiceQuery = await pool.query(
+      "SELECT * FROM INVOICES WHERE seller_id = $1",
+      [sellerId]
+    );
+
+    if (invoiceQuery.rows.length > 0) {
+      res
+        .status(409)
+        .json({ error: "Cannot delete seller linked to invoices" });
+      return;
+    }
+
+    // Delete the seller
+    await pool.query("DELETE FROM SELLERS WHERE abn = $1 AND user_id = $2", [
+      abn,
+      userId,
+    ]);
 
     res.status(200).json({ message: "Seller deleted successfully" });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: "An error occured while deleting the seller" });
+    res
+      .status(500)
+      .json({ error: "An error occurred while deleting the seller" });
   }
-}
+};
 
-export const uploadSellerLogo = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const uploadSellerLogo = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
   try {
     const { seller_id } = req.body;
     const user_id = req.user?.userId;
@@ -205,7 +281,10 @@ export const uploadSellerLogo = async (req: AuthenticatedRequest, res: Response)
   }
 };
 
-export const getSellerLogo = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const getSellerLogo = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
   try {
     const { seller_id } = req.query;
     const user_id = req.user?.userId;
@@ -244,7 +323,10 @@ export const getSellerLogo = async (req: AuthenticatedRequest, res: Response): P
   }
 };
 
-export const getAllSellers = async (req: AuthenticatedRequest, res: Response) => {
+export const getAllSellers = async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
   try {
     const userId = req.user?.userId;
 
@@ -273,6 +355,8 @@ export const getAllSellers = async (req: AuthenticatedRequest, res: Response) =>
     res.status(200).json(result.rows);
   } catch (e) {
     console.error("Error fetching all sellers:", e);
-    res.status(500).json({ error: "An error occurred while retrieving sellers" });
+    res
+      .status(500)
+      .json({ error: "An error occurred while retrieving sellers" });
   }
 };
