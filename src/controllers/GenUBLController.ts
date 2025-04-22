@@ -35,7 +35,7 @@ async function getSellerLogoBase64(sellerId: number): Promise<string | null> {
     }
 
     const logo = logoQuery.rows[0];
-    const base64String = Buffer.from(logo.image).toString('base64');
+    const base64String = Buffer.from(logo.image).toString("base64");
     return `data:${logo.mime_type};base64,${base64String}`;
   } catch (error) {
     console.error("Error fetching logo:", error);
@@ -138,7 +138,26 @@ export const generateInvoiceUBL = async (
       .up()
       .ele("cbc:InvoiceTypeCode")
       .txt("380")
-      .up()
+      .up();
+
+    // Add logo as an attachment if it exists
+    if (logoBase64) {
+      const mimeType = logoBase64.split(";")[0].split(":")[1]; // e.g., image/png
+      const base64Data = logoBase64.split(",")[1]; // Extract base64 data
+      xmlInvoice
+        .ele("cac:AdditionalDocumentReference")
+        .ele("cbc:ID")
+        .txt("SellerLogo")
+        .up()
+        .ele("cac:Attachment")
+        .ele("cbc:EmbeddedDocumentBinaryObject", { mimeCode: mimeType })
+        .txt(base64Data)
+        .up()
+        .up()
+        .up();
+    }
+
+    xmlInvoice
       .ele("cac:AccountingSupplierParty")
       .ele("cac:Party")
       .ele("cac:PartyIdentification")
@@ -266,15 +285,7 @@ export const validateInvoiceUBL = async (
   }
 };
 
-/*
-if (require.main === module) {
-  generateInvoiceUBL(
-    { params: { invoice_id: "415" } } as unknown as AuthenticatedRequest,
-    { status: (code: number) => ({ json: (obj: any) => console.log("API Response:", obj) }) } as unknown as Response
-  );
-}
-*/
-
+// Existing Excel generation endpoint (unchanged)
 export const generateInvoiceExcel = async (
   req: AuthenticatedRequest,
   res: Response

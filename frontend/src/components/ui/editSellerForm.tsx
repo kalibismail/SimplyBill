@@ -25,6 +25,10 @@ export default function EditSellerForm() {
   const [abn, setAbn] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoUploadMessage, setLogoUploadMessage] = useState<string | null>(
+    null
+  );
 
   // Load seller data on mount
   useEffect(() => {
@@ -92,6 +96,39 @@ export default function EditSellerForm() {
     }
   };
 
+  // Handle logo upload
+  const handleLogoUpload = async () => {
+    if (!logoFile) {
+      setLogoUploadMessage("Please select a logo file");
+      return;
+    }
+
+    if (!["image/png", "image/jpeg"].includes(logoFile.type)) {
+      setLogoUploadMessage("Only PNG and JPEG formats are allowed");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("logo", logoFile);
+    formData.append("seller_id", seller_id || "");
+
+    try {
+      setLogoUploadMessage(null);
+      await axios.post("/api/sellers/logo", formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      setLogoUploadMessage("Logo uploaded successfully");
+      setLogoFile(null); // Reset file input
+    } catch (e) {
+      const error = e as AxiosError;
+      console.error("Logo upload failed:", error);
+      setLogoUploadMessage("Failed to upload logo");
+    }
+  };
+
   return (
     <>
       <Navbar />
@@ -142,6 +179,39 @@ export default function EditSellerForm() {
                   required
                   disabled={isLoading}
                 />
+              </div>
+              {/* Logo Upload */}
+              <div className="space-y-2">
+                <Label htmlFor="logo">Upload Logo (PNG or JPEG)</Label>
+                <Input
+                  id="logo"
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={(e) =>
+                    setLogoFile(e.target.files ? e.target.files[0] : null)
+                  }
+                  disabled={isLoading}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleLogoUpload}
+                  disabled={isLoading || !logoFile}
+                  className="w-full"
+                >
+                  Upload Logo
+                </Button>
+                {logoUploadMessage && (
+                  <p
+                    className={`text-sm ${
+                      logoUploadMessage.includes("success")
+                        ? "text-green-600"
+                        : "text-red-600"
+                    }`}
+                  >
+                    {logoUploadMessage}
+                  </p>
+                )}
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-2">

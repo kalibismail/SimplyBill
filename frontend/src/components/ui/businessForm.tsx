@@ -20,6 +20,10 @@ export default function BusinessForm({ formType }: { formType: string }) {
   const [address, setAddress] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoUploadMessage, setLogoUploadMessage] = useState<string | null>(
+    null
+  );
   const { token, sellers, setSellers, customers, setCustomers } =
     useGlobalContext();
   const navigate = useNavigate();
@@ -56,14 +60,47 @@ export default function BusinessForm({ formType }: { formType: string }) {
           },
         }
       );
+
+      // Update context with new seller/customer
       if (formType === "seller") {
         setSellers([...sellers.filter((s) => s), response.data]);
       } else {
         setCustomers([...customers.filter((c) => c), response.data]);
       }
+
+      // If creating a seller and a logo is selected, upload the logo
+      if (formType === "seller" && logoFile) {
+        if (!["image/png", "image/jpeg"].includes(logoFile.type)) {
+          setErrorMsg("Logo must be a PNG or JPEG file.");
+          setIsLoading(false);
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("logo", logoFile);
+        formData.append("seller_id", response.data.id.toString());
+
+        try {
+          await axios.post("/api/sellers/logo", formData, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "multipart/form-data",
+            },
+          });
+          setLogoUploadMessage("Logo uploaded successfully");
+        } catch (e) {
+          const error = e as AxiosError;
+          console.error(error.response?.data);
+          setErrorMsg("Failed to upload logo");
+          setIsLoading(false);
+          return;
+        }
+      }
+
       setAbn("");
       setName("");
       setAddress("");
+      setLogoFile(null);
       navigate("/dashboard");
     } catch (e) {
       const error = e as AxiosError;
@@ -129,6 +166,32 @@ export default function BusinessForm({ formType }: { formType: string }) {
                 disabled={isLoading}
               />
             </div>
+            {/* Logo Upload (only for sellers) */}
+            {formType === "seller" && (
+              <div className="space-y-2">
+                <Label htmlFor="logo">Upload Logo (PNG or JPEG)</Label>
+                <Input
+                  id="logo"
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={(e) =>
+                    setLogoFile(e.target.files ? e.target.files[0] : null)
+                  }
+                  disabled={isLoading}
+                />
+                {logoUploadMessage && (
+                  <p
+                    className={`text-sm ${
+                      logoUploadMessage.includes("success")
+                        ? "text-green-600"
+                        : "text-red-600"
+                    }`}
+                  >
+                    {logoUploadMessage}
+                  </p>
+                )}
+              </div>
+            )}
           </CardContent>
           <CardFooter className="flex flex-col gap-2">
             <Button type="submit" className="w-full" disabled={isLoading}>
