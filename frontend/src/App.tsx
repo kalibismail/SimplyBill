@@ -8,6 +8,9 @@ import CreateInvoice from "./pages/CreateInvoice";
 import EditInvoiceForm from "./components/ui/EditInvoiceForm";
 import EditSellerForm from "./components/ui/editSellerForm";
 import EditCustomerForm from "./components/ui/editCustomerForm";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import Orders from "./pages/Orders";
 
 function App() {
   return (
@@ -21,6 +24,9 @@ function App() {
       <Route path="/editInvoice/:invoice_id" element={<EditInvoiceForm />} />
       <Route path="/editSeller/:seller_id" element={<EditSellerForm />} />
       <Route path="/editCustomer/:customer_id" element={<EditCustomerForm />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/orders" element={<Orders />} />
       <Route path="/*" element={<Navigate to="/login" replace />} />{" "}
       {/* Default route */}
     </Routes>

@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { Button } from "../components/ui/button";
 import Navbar from "../components/ui/navbar";
 import { useGlobalContext } from "../contexts/GlobalContext";
@@ -46,7 +46,11 @@ const Dashboard = () => {
     sellers: true,
     customers: true,
     invoices: true,
+    validation: true,
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const [ublString, setUblString] = useState("");
+  const [validationMessage, setValidationMessage] = useState("");
   const [openItems, setOpenItems] = useState<{ [key: string]: boolean }>({});
   const [page, setPage] = useState({
     sellers: 1,
@@ -450,11 +454,63 @@ const Dashboard = () => {
       return { ...prev, [section]: newPage };
     });
   };
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const text = event.target?.result as string;
+        setUblString(text);
+        setValidationMessage(""); // Clear previous validation message
+      };
+      reader.onerror = () => {
+        setValidationMessage("Failed to read the file");
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  // Handle UBL validation
+  const handleValidateUBL = async () => {
+    if (!ublString.trim()) {
+      setValidationMessage("Please provide a UBL string to validate");
+      return;
+    }
+
+    setIsLoading(true);
+    setValidationMessage("");
+
+    try {
+      const response = await axios.post(
+        "/api/invoices/validate-ubl",
+        { invoiceUBLString: ublString },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.data.valid) {
+        setValidationMessage("UBL invoice is valid!");
+      } else {
+        setValidationMessage(`Validation failed: ${response.data.error}`);
+      }
+    } catch (e) {
+      const error = e as AxiosError<{ error: string }>;
+      console.error("Failed to validate UBL invoice:", error);
+      setValidationMessage(
+        error.response?.data?.error || "Failed to validate UBL invoice"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
+      <div className="min-h-[calc(100vh-68px)] bg-gray-100 p-4 sm:p-6">
         <div className="container mx-auto max-w-4xl">
           <h1 className="text-2xl sm:text-3xl font-bold mb-6 text-gray-800">
             Dashboard
@@ -802,6 +858,98 @@ const Dashboard = () => {
                   <Link to="/createInvoice">Create Invoice</Link>
                 </Button>
               </CardContent>
+            )}
+          </Card>
+          <Card className="mb-4">
+            <CardHeader
+              className="flex justify-between items-center cursor-pointer"
+              onClick={() => toggleSection("validation")}
+            >
+              <CardTitle className="text-lg sm:text-xl">
+                Validate UBL Invoice
+              </CardTitle>
+              {openSections.validation ? (
+                <ChevronUp className="h-5 w-5" />
+              ) : (
+                <ChevronDown className="h-5 w-5" />
+              )}
+            </CardHeader>
+            {openSections.validation && (
+              <>
+                <CardContent>
+                  <p className="text-gray-600 mb-2">
+                    Paste your UBL invoice XML string or upload a file to
+                    validate it.
+                  </p>
+                </CardContent>
+
+                <CardContent>
+                  <div className="space-y-4">
+                    {/* Textarea for pasting UBL string */}
+                    <div>
+                      <label
+                        htmlFor="ubl-input"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
+                        Paste UBL Invoice XML
+                      </label>
+                      <textarea
+                        id="ubl-input"
+                        className="w-full h-32 p-2 border rounded-md"
+                        placeholder="Paste your UBL invoice XML here..."
+                        value={ublString}
+                        onChange={(e) => {
+                          setUblString(e.target.value);
+                          setValidationMessage("");
+                        }}
+                      />
+                    </div>
+
+                    {/* File upload for UBL XML */}
+                    <div>
+                      <label
+                        htmlFor="ubl-file"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
+                        Or Upload UBL XML File
+                      </label>
+                      <input
+                        id="ubl-file"
+                        type="file"
+                        accept=".xml"
+                        onChange={handleFileUpload}
+                        className="block w-full text-sm text-gray-500
+                      file:mr-4 file:py-2 file:px-4
+                      file:rounded-md file:border-0
+                      file:text-sm file:font-semibold
+                      file:bg-blue-50 file:text-blue-700
+                      hover:file:bg-blue-100"
+                      />
+                    </div>
+
+                    {/* Validate Button */}
+                    <Button
+                      onClick={handleValidateUBL}
+                      disabled={isLoading || !ublString.trim()}
+                    >
+                      {isLoading ? "Validating..." : "Validate UBL"}
+                    </Button>
+
+                    {/* Validation Result */}
+                    {validationMessage && (
+                      <p
+                        className={`mt-2 ${
+                          validationMessage.includes("valid")
+                            ? "text-green-600"
+                            : "text-red-600"
+                        }`}
+                      >
+                        {validationMessage}
+                      </p>
+                    )}
+                  </div>
+                </CardContent>
+              </>
             )}
           </Card>
         </div>

@@ -97,7 +97,7 @@ export default function EditCustomerForm() {
   return (
     <>
       <Navbar />
-      <div className="flex items-center justify-center bg-gray-100 h-[calc(100vh-4rem)]">
+      <div className="flex items-center justify-center bg-gray-100 h-[calc(100vh-68px)]">
         <Card
           className={`w-full max-w-md ${
             isLoading ? "cursor-wait" : "cursor-default"
