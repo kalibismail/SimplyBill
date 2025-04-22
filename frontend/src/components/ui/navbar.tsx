@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "./button";
 import { useGlobalContext } from "../../contexts/GlobalContext";
+import logo from "../../../src/logo4.png";
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -28,11 +29,13 @@ export default function Navbar() {
   return (
     <nav className="bg-gray-800 text-white p-4 shadow-md">
       <div className="container mx-auto flex items-center justify-between">
-        {/* Brand/Logo */}
-        <Link to="/dashboard" className="text-xl font-bold">
-          Error404NotFound
-        </Link>
-
+        <div className="flex items-center space-x-2">
+          <img src={logo} alt="SimplyBill Logo" className="h-8 w-8" />{" "}
+          {/* Adjust size as needed */}
+          <div className="text-lg font-bold">
+            <Link to="/dashboard">SimplyBill</Link>
+          </div>
+        </div>
         {/* Hamburger Menu Button (Visible on Mobile) */}
         <button
           className="md:hidden text-white focus:outline-none"
@@ -56,7 +59,6 @@ export default function Navbar() {
             />
           </svg>
         </button>
-
         {/* Navigation Links */}
         {/* Desktop: Always visible, Mobile: Hidden unless menu is open */}
         <div
@@ -91,6 +93,13 @@ export default function Navbar() {
             onClick={() => setIsMenuOpen(false)}
           >
             Create Invoice
+          </Link>
+          <Link
+            to="/orders"
+            className="block md:inline-block hover:text-gray-300 py-2 md:py-0"
+            onClick={() => setIsMenuOpen(false)}
+          >
+            Orders
           </Link>
           <Button
             variant="outline"
